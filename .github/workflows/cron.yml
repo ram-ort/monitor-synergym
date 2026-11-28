@@ -3,7 +3,7 @@ name: Recolector Aforo Synergym
 on:
   schedule:
     # Se ejecuta cada 15 minutos
-    - cron: '*/1 * * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch: # Permite ejecutarlo manualmente para probar
 
 permissions:
