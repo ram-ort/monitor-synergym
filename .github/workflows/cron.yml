@@ -1,7 +1,7 @@
 name: Recolector Aforo Synergym
 
 on:
-  workflow_dispatch: # Permite ejecutarlo manualmente para probar
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,21 +18,22 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Instalar Playwright y Chromium
+      - name: Instalar dependencias
         run: |
-          pip install playwright
+          pip install playwright pandas matplotlib
           playwright install chromium
 
-      - name: Ejecutar recolector
+      - name: Ejecutar recolector y generar gráfico
         env:
           SYNERGYM_USER: ${{ secrets.SYNERGYM_USER }}
           SYNERGYM_PASS: ${{ secrets.SYNERGYM_PASS }}
           SYNERGYM_GYM: ${{ secrets.SYNERGYM_GYM }}
         run: python recolector.py
 
-      - name: Guardar cambios en el CSV
+      - name: Guardar cambios en CSV y gráfico
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add historial_aforo.csv || true
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualizar aforo" && git push)
+          git add historial_aforo.csv grafico_aforo.png || true
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualizar aforo y gráfico" && git push)
+
