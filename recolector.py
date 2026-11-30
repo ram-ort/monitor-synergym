@@ -5,6 +5,11 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")  # Necesario para generar gráficos en servidores sin pantalla
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 
 # --- CONFIGURACIÓN ---
 URL_AFORO = "https://synergym.provis.es/Ocupacion/Prevision"
@@ -12,25 +17,25 @@ USUARIO = os.environ.get("SYNERGYM_USER", "")
 PASSWORD = os.environ.get("SYNERGYM_PASS", "")
 NOMBRE_GIMNASIO = os.environ.get("SYNERGYM_GYM", "").strip()
 
-# Si pusiste un guion "-" en el secreto porque no necesitas elegir gimnasio, lo ignoramos
 if NOMBRE_GIMNASIO == "-":
     NOMBRE_GIMNASIO = ""
 
 ARCHIVO_CSV = "historial_aforo.csv"
+ARCHIVO_GRAFICO = "grafico_aforo.png"
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
 
 def gimnasio_abierto():
     ahora = datetime.now(ZONA_HORARIA)
-    dia = ahora.weekday()  # 0=Lunes ... 4=Viernes, 5=Sábado, 6=Domingo
+    dia = ahora.weekday()
     hora = ahora.hour
 
-    if 0 <= dia <= 4:      # Lunes a Viernes: 06:00 a 22:59
+    if 0 <= dia <= 4:
         return 6 <= hora < 23
-    elif dia == 5:         # Sábado: 09:00 a 17:59
+    elif dia == 5:
         return 9 <= hora < 18
-    elif dia == 6:         # Domingo: 09:00 a 13:59
+    elif dia == 6:
         return 9 <= hora < 14
     return False
 
@@ -48,6 +53,41 @@ def guardar_en_csv(aforo_actual, aforo_maximo):
         if not archivo_existe:
             writer.writerow(["Fecha", "Día", "Hora", "Aforo Actual", "Aforo Máximo", "Ocupación (%)"])
         writer.writerow([fecha, dia_semana, hora, aforo_actual, aforo_maximo, porcentaje])
+
+def generar_grafico():
+    if not os.path.exists(ARCHIVO_CSV):
+        return
+
+    df = pd.read_csv(ARCHIVO_CSV, sep=";")
+    if df.empty:
+        return
+
+    df["Hora_dt"] = pd.to_datetime("2000-01-01 " + df["Hora"])
+    df["Etiqueta_Dia"] = df["Fecha"] + " (" + df["Día"] + ")"
+
+    plt.figure(figsize=(12, 6))
+
+    for dia, datos_dia in df.groupby("Etiqueta_Dia"):
+        datos_dia = datos_dia.sort_values("Hora_dt")
+        plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia)
+
+    plt.axhline(y=45, color="red", linestyle="--", alpha=0.6, label="Límite Alerta (45)")
+    plt.axhline(y=55, color="orange", linestyle=":", alpha=0.6, label="Límite Preaviso (55)")
+
+    ax = plt.gca()
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+
+    plt.title("Evolución del Aforo por Hora y Día - Synergym", fontsize=14, fontweight="bold")
+    plt.xlabel("Hora del día", fontsize=11)
+    plt.ylabel("Personas en el gimnasio", fontsize=11)
+    plt.grid(True, linestyle="--", alpha=0.4)
+    plt.legend(title="Días registrados", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.tight_layout()
+
+    plt.savefig(ARCHIVO_GRAFICO, dpi=150)
+    plt.close()
+    print(f"Gráfico actualizado en {ARCHIVO_GRAFICO}")
 
 def ejecutar():
     if not gimnasio_abierto():
@@ -92,6 +132,7 @@ def ejecutar():
                 aforo_maximo = int(coincidencia.group(2))
                 guardar_en_csv(aforo_actual, aforo_maximo)
                 print(f"Guardado: {aforo_actual} / {aforo_maximo}")
+                generar_grafico()
             else:
                 print(f"Texto inesperado: {texto}")
 
@@ -102,3 +143,4 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
+
