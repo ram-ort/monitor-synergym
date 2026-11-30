@@ -2,12 +2,12 @@ import os
 import csv
 import time
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 import pandas as pd
 import matplotlib
-matplotlib.use("Agg")  # Necesario para generar gráficos en servidores sin pantalla
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
@@ -62,6 +62,13 @@ def generar_grafico():
     if df.empty:
         return
 
+    # Filtrar solo los últimos 7 días para que el gráfico se mantenga limpio
+    hace_7_dias = (datetime.now(ZONA_HORARIA) - timedelta(days=6)).strftime("%Y-%m-%d")
+    df = df[df["Fecha"] >= hace_7_dias].copy()
+
+    if df.empty:
+        return
+
     df["Hora_dt"] = pd.to_datetime("2000-01-01 " + df["Hora"])
     df["Etiqueta_Dia"] = df["Fecha"] + " (" + df["Día"] + ")"
 
@@ -78,11 +85,11 @@ def generar_grafico():
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
 
-    plt.title("Evolución del Aforo por Hora y Día - Synergym", fontsize=14, fontweight="bold")
+    plt.title("Evolución del Aforo (Últimos 7 días) - Synergym", fontsize=14, fontweight="bold")
     plt.xlabel("Hora del día", fontsize=11)
     plt.ylabel("Personas en el gimnasio", fontsize=11)
     plt.grid(True, linestyle="--", alpha=0.4)
-    plt.legend(title="Días registrados", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.legend(title="Últimos 7 días", bbox_to_anchor=(1.02, 1), loc="upper left")
     plt.tight_layout()
 
     plt.savefig(ARCHIVO_GRAFICO, dpi=150)
@@ -143,4 +150,3 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
-
