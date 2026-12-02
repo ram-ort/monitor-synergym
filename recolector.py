@@ -62,7 +62,7 @@ def generar_grafico():
     if df.empty:
         return
 
-    # Filtrar solo los últimos 7 días para que el gráfico se mantenga limpio
+    # Filtrar solo los últimos 7 días
     hace_7_dias = (datetime.now(ZONA_HORARIA) - timedelta(days=6)).strftime("%Y-%m-%d")
     df = df[df["Fecha"] >= hace_7_dias].copy()
 
@@ -77,9 +77,6 @@ def generar_grafico():
     for dia, datos_dia in df.groupby("Etiqueta_Dia"):
         datos_dia = datos_dia.sort_values("Hora_dt")
         plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia)
-
-    plt.axhline(y=45, color="red", linestyle="--", alpha=0.6, label="Límite Alerta (45)")
-    plt.axhline(y=55, color="orange", linestyle=":", alpha=0.6, label="Límite Preaviso (55)")
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
