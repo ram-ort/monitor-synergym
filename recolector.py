@@ -22,6 +22,7 @@ if NOMBRE_GIMNASIO == "-":
 
 ARCHIVO_CSV = "historial_aforo.csv"
 ARCHIVO_GRAFICO = "grafico_aforo.png"
+ARCHIVO_GRAFICO_MEDIAS = "grafico_medias.png"
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
@@ -54,44 +55,70 @@ def guardar_en_csv(aforo_actual, aforo_maximo):
             writer.writerow(["Fecha", "Día", "Hora", "Aforo Actual", "Aforo Máximo", "Ocupación (%)"])
         writer.writerow([fecha, dia_semana, hora, aforo_actual, aforo_maximo, porcentaje])
 
-def generar_grafico():
+def generar_graficos():
     if not os.path.exists(ARCHIVO_CSV):
         return
 
-    df = pd.read_csv(ARCHIVO_CSV, sep=";")
-    if df.empty:
+    df_completo = pd.read_csv(ARCHIVO_CSV, sep=";")
+    if df_completo.empty:
         return
 
-    # Filtrar solo los últimos 7 días
+    # --- GRÁFICO 1: ÚLTIMOS 7 DÍAS ---
     hace_7_dias = (datetime.now(ZONA_HORARIA) - timedelta(days=6)).strftime("%Y-%m-%d")
-    df = df[df["Fecha"] >= hace_7_dias].copy()
+    df_7d = df_completo[df_completo["Fecha"] >= hace_7_dias].copy()
 
-    if df.empty:
-        return
+    if not df_7d.empty:
+        df_7d["Hora_dt"] = pd.to_datetime("2000-01-01 " + df_7d["Hora"])
+        df_7d["Etiqueta_Dia"] = df_7d["Fecha"] + " (" + df_7d["Día"] + ")"
 
-    df["Hora_dt"] = pd.to_datetime("2000-01-01 " + df["Hora"])
-    df["Etiqueta_Dia"] = df["Fecha"] + " (" + df["Día"] + ")"
+        plt.figure(figsize=(12, 6))
+        for dia, datos_dia in df_7d.groupby("Etiqueta_Dia"):
+            datos_dia = datos_dia.sort_values("Hora_dt")
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia)
+
+        ax = plt.gca()
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+        ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+
+        plt.title("Evolución del Aforo (Últimos 7 días) - Synergym", fontsize=14, fontweight="bold")
+        plt.xlabel("Hora del día", fontsize=11)
+        plt.ylabel("Personas en el gimnasio", fontsize=11)
+        plt.grid(True, linestyle="--", alpha=0.4)
+        plt.legend(title="Últimos 7 días", bbox_to_anchor=(1.02, 1), loc="upper left")
+        plt.tight_layout()
+
+        plt.savefig(ARCHIVO_GRAFICO, dpi=150)
+        plt.close()
+
+    # --- GRÁFICO 2: MEDIAS HISTÓRICAS POR DÍA DE LA SEMANA Y HORA ---
+    df_medias = df_completo.copy()
+    # Redondeamos al cuarto de hora (15 min) más cercano para agrupar tomas de distintos días
+    df_medias["Hora_dt"] = pd.to_datetime("2000-01-01 " + df_medias["Hora"]).dt.round("15min")
+
+    # Calculamos el promedio agrupando por Día de la semana y Tramo horario
+    medias = df_medias.groupby(["Día", "Hora_dt"])["Aforo Actual"].mean().reset_index()
 
     plt.figure(figsize=(12, 6))
-
-    for dia, datos_dia in df.groupby("Etiqueta_Dia"):
-        datos_dia = datos_dia.sort_values("Hora_dt")
-        plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia)
+    # Recorremos DIAS_SEMANA en orden lógico (de Lunes a Domingo)
+    for dia_semana in DIAS_SEMANA:
+        datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
+        if not datos_dia.empty:
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia_semana)
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
 
-    plt.title("Evolución del Aforo (Últimos 7 días) - Synergym", fontsize=14, fontweight="bold")
+    plt.title("Aforo Medio Histórico por Día de la Semana y Hora", fontsize=14, fontweight="bold")
     plt.xlabel("Hora del día", fontsize=11)
-    plt.ylabel("Personas en el gimnasio", fontsize=11)
+    plt.ylabel("Media de personas", fontsize=11)
     plt.grid(True, linestyle="--", alpha=0.4)
-    plt.legend(title="Últimos 7 días", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.legend(title="Día de la semana", bbox_to_anchor=(1.02, 1), loc="upper left")
     plt.tight_layout()
 
-    plt.savefig(ARCHIVO_GRAFICO, dpi=150)
+    plt.savefig(ARCHIVO_GRAFICO_MEDIAS, dpi=150)
     plt.close()
-    print(f"Gráfico actualizado en {ARCHIVO_GRAFICO}")
+    print("Gráficos actualizados correctamente.")
 
 def ejecutar():
     if not gimnasio_abierto():
@@ -136,7 +163,7 @@ def ejecutar():
                 aforo_maximo = int(coincidencia.group(2))
                 guardar_en_csv(aforo_actual, aforo_maximo)
                 print(f"Guardado: {aforo_actual} / {aforo_maximo}")
-                generar_grafico()
+                generar_graficos()
             else:
                 print(f"Texto inesperado: {texto}")
 
@@ -147,3 +174,4 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
+
