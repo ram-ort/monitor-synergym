@@ -90,16 +90,16 @@ def generar_graficos():
         plt.savefig(ARCHIVO_GRAFICO, dpi=150)
         plt.close()
 
-    # --- GRÁFICO 2: MEDIAS HISTÓRICAS POR DÍA DE LA SEMANA Y HORA ---
+    # --- GRÁFICO 2: MEDIAS HISTÓRICAS REDONDEADAS A :05, :20, :35 Y :50 ---
     df_medias = df_completo.copy()
-    # Redondeamos al cuarto de hora (15 min) más cercano para agrupar tomas de distintos días
-    df_medias["Hora_dt"] = pd.to_datetime("2000-01-01 " + df_medias["Hora"]).dt.round("15min")
+    hora_base = pd.to_datetime("2000-01-01 " + df_medias["Hora"])
+    
+    # Restamos 5 min, redondeamos a bloques de 15 min y sumamos 5 min -> encaja en :05, :20, :35, :50
+    df_medias["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
 
-    # Calculamos el promedio agrupando por Día de la semana y Tramo horario
     medias = df_medias.groupby(["Día", "Hora_dt"])["Aforo Actual"].mean().reset_index()
 
     plt.figure(figsize=(12, 6))
-    # Recorremos DIAS_SEMANA en orden lógico (de Lunes a Domingo)
     for dia_semana in DIAS_SEMANA:
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
         if not datos_dia.empty:
@@ -174,4 +174,3 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
-
