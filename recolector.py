@@ -125,52 +125,59 @@ def ejecutar():
         print("Gimnasio cerrado según horario de España. No se recaban datos.")
         return
 
-    with sync_playwright() as p:
-        browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
-        
-        try:
-            page.goto(URL_AFORO, wait_until="domcontentloaded")
-            time.sleep(2)
+    max_intentos = 2
 
-            boton_cookies = page.locator("button:has-text('Permitir todas'), a:has-text('Permitir todas'), button:has-text('Utilizar sólo cookies necesarias')").first
-            if boton_cookies.is_visible():
-                boton_cookies.click()
-                time.sleep(1)
-
-            if NOMBRE_GIMNASIO:
-                page.locator("text=Synergym Guindos").first.click()
-                page.locator(f"text={NOMBRE_GIMNASIO}").first.click()
-                time.sleep(1)
-
-            if page.locator("input[type='password']").is_visible():
-                page.locator("input[type='text'], input[type='email']").first.fill(USUARIO)
-                page.locator("input[type='password']").fill(PASSWORD)
-                page.locator("button:has-text('Iniciar sesión'), input[type='submit'], a:has-text('Iniciar sesión')").first.click()
-                time.sleep(4)
-
-            if "Prevision" not in page.url:
-                page.goto(URL_AFORO, wait_until="domcontentloaded")
-                time.sleep(3)
-
-            elemento = page.locator(SELECTOR_AFORO)
-            elemento.wait_for(timeout=15000)
-            texto = elemento.inner_text()
+    for intento in range(1, max_intentos + 1):
+        with sync_playwright() as p:
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
             
-            coincidencia = re.search(r'(\d+)\s*/\s*(\d+)', texto)
-            if coincidencia:
-                aforo_actual = int(coincidencia.group(1))
-                aforo_maximo = int(coincidencia.group(2))
-                guardar_en_csv(aforo_actual, aforo_maximo)
-                print(f"Guardado: {aforo_actual} / {aforo_maximo}")
-                generar_graficos()
-            else:
-                print(f"Texto inesperado: {texto}")
+            try:
+                page.goto(URL_AFORO, wait_until="domcontentloaded")
+                time.sleep(2)
 
-        except Exception as e:
-            print(f"Error al comprobar el aforo: {e}")
-        finally:
-            browser.close()
+                boton_cookies = page.locator("button:has-text('Permitir todas'), a:has-text('Permitir todas'), button:has-text('Utilizar sólo cookies necesarias')").first
+                if boton_cookies.is_visible():
+                    boton_cookies.click()
+                    time.sleep(1)
+
+                if NOMBRE_GIMNASIO:
+                    page.locator("text=Synergym Guindos").first.click()
+                    page.locator(f"text={NOMBRE_GIMNASIO}").first.click()
+                    time.sleep(1)
+
+                if page.locator("input[type='password']").is_visible():
+                    page.locator("input[type='text'], input[type='email']").first.fill(USUARIO)
+                    page.locator("input[type='password']").fill(PASSWORD)
+                    page.locator("button:has-text('Iniciar sesión'), input[type='submit'], a:has-text('Iniciar sesión')").first.click()
+                    time.sleep(4)
+
+                if "Prevision" not in page.url:
+                    page.goto(URL_AFORO, wait_until="domcontentloaded")
+                    time.sleep(3)
+
+                elemento = page.locator(SELECTOR_AFORO)
+                elemento.wait_for(timeout=25000)
+                texto = elemento.inner_text()
+                
+                coincidencia = re.search(r'(\d+)\s*/\s*(\d+)', texto)
+                if coincidencia:
+                    aforo_actual = int(coincidencia.group(1))
+                    aforo_maximo = int(coincidencia.group(2))
+                    guardar_en_csv(aforo_actual, aforo_maximo)
+                    print(f"Guardado (intento {intento}): {aforo_actual} / {aforo_maximo}")
+                    generar_graficos()
+                    return  # Éxito: salimos de la función sin hacer más intentos
+                else:
+                    print(f"Texto inesperado: {texto}")
+
+            except Exception as e:
+                print(f"Fallo en el intento {intento} de {max_intentos}: {e}")
+                if intento < max_intentos:
+                    print("Esperando 10 segundos para reintentar...")
+                    time.sleep(10)
+            finally:
+                browser.close()
 
 if __name__ == "__main__":
     ejecutar()
