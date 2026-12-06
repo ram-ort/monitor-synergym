@@ -1,5 +1,4 @@
 import os
-import os
 import csv
 import time
 import re
@@ -25,6 +24,7 @@ ARCHIVO_CSV = "historial_aforo.csv"
 ARCHIVO_GRAFICO = "grafico_aforo.png"
 ARCHIVO_GRAFICO_MEDIAS = "grafico_medias.png"
 ARCHIVO_GRAFICO_MEDIAS_LV = "grafico_medias_lv.png"
+ARCHIVO_GRAFICO_MEDIAS_FS = "grafico_medias_fs.png"
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
@@ -141,7 +141,29 @@ def generar_graficos():
     plt.savefig(ARCHIVO_GRAFICO_MEDIAS_LV, dpi=150)
     plt.close()
 
-    print("Los 3 gráficos se han actualizado correctamente.")
+    # --- GRÁFICO 4: MEDIAS HISTÓRICAS (SOLO SÁBADO Y DOMINGO) ---
+    dias_finde = ["Sábado", "Domingo"]
+    plt.figure(figsize=(12, 6))
+    for dia_semana in dias_finde:
+        datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
+        if not datos_dia.empty:
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia_semana)
+
+    ax = plt.gca()
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+
+    plt.title("Aforo Medio Histórico (Sábado y Domingo)", fontsize=14, fontweight="bold")
+    plt.xlabel("Hora del día", fontsize=11)
+    plt.ylabel("Media de personas", fontsize=11)
+    plt.grid(True, linestyle="--", alpha=0.4)
+    plt.legend(title="Fin de semana", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.tight_layout()
+
+    plt.savefig(ARCHIVO_GRAFICO_MEDIAS_FS, dpi=150)
+    plt.close()
+
+    print("Los 4 gráficos se han actualizado correctamente.")
 
 def ejecutar():
     if not gimnasio_abierto():
@@ -204,3 +226,4 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
+
