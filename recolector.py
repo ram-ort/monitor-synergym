@@ -1,4 +1,5 @@
 import os
+import os
 import csv
 import time
 import re
@@ -23,6 +24,7 @@ if NOMBRE_GIMNASIO == "-":
 ARCHIVO_CSV = "historial_aforo.csv"
 ARCHIVO_GRAFICO = "grafico_aforo.png"
 ARCHIVO_GRAFICO_MEDIAS = "grafico_medias.png"
+ARCHIVO_GRAFICO_MEDIAS_LV = "grafico_medias_lv.png"
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
@@ -90,15 +92,13 @@ def generar_graficos():
         plt.savefig(ARCHIVO_GRAFICO, dpi=150)
         plt.close()
 
-    # --- GRÁFICO 2: MEDIAS HISTÓRICAS REDONDEADAS A :05, :20, :35 Y :50 ---
+    # Preparar datos de medias redondeadas a :05, :20, :35 y :50
     df_medias = df_completo.copy()
     hora_base = pd.to_datetime("2000-01-01 " + df_medias["Hora"])
-    
-    # Restamos 5 min, redondeamos a bloques de 15 min y sumamos 5 min -> encaja en :05, :20, :35, :50
     df_medias["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
-
     medias = df_medias.groupby(["Día", "Hora_dt"])["Aforo Actual"].mean().reset_index()
 
+    # --- GRÁFICO 2: MEDIAS HISTÓRICAS (TODOS LOS DÍAS) ---
     plt.figure(figsize=(12, 6))
     for dia_semana in DIAS_SEMANA:
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
@@ -109,7 +109,7 @@ def generar_graficos():
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
 
-    plt.title("Aforo Medio Histórico por Día de la Semana y Hora", fontsize=14, fontweight="bold")
+    plt.title("Aforo Medio Histórico (Lunes a Domingo)", fontsize=14, fontweight="bold")
     plt.xlabel("Hora del día", fontsize=11)
     plt.ylabel("Media de personas", fontsize=11)
     plt.grid(True, linestyle="--", alpha=0.4)
@@ -118,7 +118,30 @@ def generar_graficos():
 
     plt.savefig(ARCHIVO_GRAFICO_MEDIAS, dpi=150)
     plt.close()
-    print("Gráficos actualizados correctamente.")
+
+    # --- GRÁFICO 3: MEDIAS HISTÓRICAS (SOLO LUNES A VIERNES) ---
+    dias_laborables = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"]
+    plt.figure(figsize=(12, 6))
+    for dia_semana in dias_laborables:
+        datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
+        if not datos_dia.empty:
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia_semana)
+
+    ax = plt.gca()
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+
+    plt.title("Aforo Medio Histórico (Lunes a Viernes)", fontsize=14, fontweight="bold")
+    plt.xlabel("Hora del día", fontsize=11)
+    plt.ylabel("Media de personas", fontsize=11)
+    plt.grid(True, linestyle="--", alpha=0.4)
+    plt.legend(title="Días laborables", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.tight_layout()
+
+    plt.savefig(ARCHIVO_GRAFICO_MEDIAS_LV, dpi=150)
+    plt.close()
+
+    print("Los 3 gráficos se han actualizado correctamente.")
 
 def ejecutar():
     if not gimnasio_abierto():
