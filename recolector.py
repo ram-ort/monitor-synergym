@@ -124,36 +124,33 @@ def actualizar_readme(df_completo):
         filas_tabla.append(f"| {dia} | {col_mejor} | {col_peor} |")
 
     tabla_md = "\n".join(filas_tabla)
-    ultima_act = datetime.now(ZONA_HORARIA).strftime("%d/%m/%Y %H:%M")
 
     contenido_readme = f"""# Monitor de Aforo - Synergym
-*Última actualización: {ultima_act} | Total de registros: {len(df_completo)}*
 
-## Resumen Estadístico
+## Media histórica (lunes a viernes)
+![Media histórica L-V](grafico_medias_lv.png)
+
+## Media histórica (sábado y domingo)
+![Media histórica S-D](grafico_medias_fs.png)
+    
+## Últimos 7 días (lunes a viernes)
+![Últimos 7 días L-V](grafico_7d_lv.png)
+
+## Últimos 7 días (sábado y domingo)
+![Últimos 7 días S-D](grafico_7d_fs.png)
+
+## Resumen estadístico
 
 * **Récord máximo histórico:** **{int(fila_max['Aforo Actual'])} personas** ({fila_max['Ocupación (%)']}%) — {fila_max['Día']} {fila_max['Fecha']} a las {fila_max['Hora'][:5]}
 * **Mínimo histórico (horario central):** {texto_min}
 
 ### Mejores y peores horas por día (según media histórica)
-*(La "Mejor hora" excluye la primera y la última hora de apertura de cada jornada)*
+*(La "Mejor hora" excluye la primera/dos primeras horas y la última de apertura de cada jornada)*
 
 | Día | Mejor hora (menos gente) | Hora punta (más gente) |
 | :--- | :--- | :--- |
 {tabla_md}
 
----
-
-## Últimos 7 días (Lunes a Viernes)
-![Últimos 7 días L-V](grafico_7d_lv.png)
-
-## Últimos 7 días (Sábado y Domingo)
-![Últimos 7 días S-D](grafico_7d_fs.png)
-
-## Media histórica (Lunes a Viernes)
-![Media histórica L-V](grafico_medias_lv.png)
-
-## Media histórica (Sábado y Domingo)
-![Media histórica S-D](grafico_medias_fs.png)
 """
 
     with open("README.md", mode="w", encoding="utf-8") as f:
@@ -337,4 +334,3 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
-
