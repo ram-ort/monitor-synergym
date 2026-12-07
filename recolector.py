@@ -87,7 +87,7 @@ def actualizar_readme(df_completo):
     df_calc["Franja"] = df_calc["Hora_dt"].dt.strftime("%H:%M")
 
     # Filtrar excluyendo inicio y fin de día
-    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 8) & (df_calc["Hora_num"] < 22)
+    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 9) & (df_calc["Hora_num"] < 22)
     cond_sab = (df_calc["Día"] == "Sábado") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 17)
     cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
 
@@ -145,7 +145,7 @@ def actualizar_readme(df_completo):
 * **Mínimo histórico (horario central):** {texto_min}
 
 ### Mejores y peores horas por día (según media histórica)
-*(La "Mejor hora" excluye la primera/dos primeras horas y la última de apertura de cada jornada)*
+*(La "Mejor hora" excluye la primera/tres primeras horas y la última de apertura de cada jornada)*
 
 | Día | Mejor hora (menos gente) | Hora punta (más gente) |
 | :--- | :--- | :--- |
