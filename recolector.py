@@ -23,6 +23,8 @@ if NOMBRE_GIMNASIO == "-":
 ARCHIVO_CSV = "historial_aforo.csv"
 ARCHIVO_GRAFICO = "grafico_aforo.png"
 ARCHIVO_GRAFICO_MEDIAS = "grafico_medias.png"
+ARCHIVO_GRAFICO_MEDIAS_LV = "grafico_medias_lv.png"
+ARCHIVO_GRAFICO_MEDIAS_FS = "grafico_medias_fs.png"
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
