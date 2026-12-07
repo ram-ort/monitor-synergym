@@ -23,11 +23,20 @@ if NOMBRE_GIMNASIO == "-":
 ARCHIVO_CSV = "historial_aforo.csv"
 ARCHIVO_GRAFICO = "grafico_aforo.png"
 ARCHIVO_GRAFICO_MEDIAS = "grafico_medias.png"
-ARCHIVO_GRAFICO_MEDIAS_LV = "grafico_medias_lv.png"
-ARCHIVO_GRAFICO_MEDIAS_FS = "grafico_medias_fs.png"
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+
+# Mapa fijo de colores por día de la semana (idéntico en todos los gráficos)
+COLORES_DIAS = {
+    "Lunes": "#1f77b4",      # Azul
+    "Martes": "#ff7f0e",     # Naranja
+    "Miércoles": "#2ca02c",  # Verde
+    "Jueves": "#d62728",     # Rojo
+    "Viernes": "#9467bd",    # Morado
+    "Sábado": "#8c564b",     # Marrón
+    "Domingo": "#e377c2"     # Rosa
+}
 
 def gimnasio_abierto():
     ahora = datetime.now(ZONA_HORARIA)
@@ -74,9 +83,11 @@ def generar_graficos():
         df_7d["Etiqueta_Dia"] = df_7d["Fecha"] + " (" + df_7d["Día"] + ")"
 
         plt.figure(figsize=(12, 6))
-        for dia, datos_dia in df_7d.groupby("Etiqueta_Dia"):
+        for (fecha, dia_nombre), datos_dia in df_7d.groupby(["Fecha", "Día"]):
             datos_dia = datos_dia.sort_values("Hora_dt")
-            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia)
+            etiqueta = f"{fecha} ({dia_nombre})"
+            color_linea = COLORES_DIAS.get(dia_nombre, "#333333")
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=etiqueta)
 
         ax = plt.gca()
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -103,7 +114,8 @@ def generar_graficos():
     for dia_semana in DIAS_SEMANA:
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
         if not datos_dia.empty:
-            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia_semana)
+            color_linea = COLORES_DIAS.get(dia_semana, "#333333")
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=dia_semana)
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -125,7 +137,8 @@ def generar_graficos():
     for dia_semana in dias_laborables:
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
         if not datos_dia.empty:
-            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia_semana)
+            color_linea = COLORES_DIAS.get(dia_semana, "#333333")
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=dia_semana)
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -147,7 +160,8 @@ def generar_graficos():
     for dia_semana in dias_finde:
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
         if not datos_dia.empty:
-            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, label=dia_semana)
+            color_linea = COLORES_DIAS.get(dia_semana, "#333333")
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=dia_semana)
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -163,7 +177,7 @@ def generar_graficos():
     plt.savefig(ARCHIVO_GRAFICO_MEDIAS_FS, dpi=150)
     plt.close()
 
-    print("Los 4 gráficos se han actualizado correctamente.")
+    print("Los 4 gráficos se han actualizado con colores fijos por día.")
 
 def ejecutar():
     if not gimnasio_abierto():
@@ -226,4 +240,3 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
-
