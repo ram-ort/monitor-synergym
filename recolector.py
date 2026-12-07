@@ -86,10 +86,11 @@ def actualizar_readme(df_completo):
     df_calc["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
     df_calc["Franja"] = df_calc["Hora_dt"].dt.strftime("%H:%M")
 
-    # Filtrar excluyendo la primera y la última hora de apertura de cada día
-    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 7) & (df_calc["Hora_num"] < 22)
+    # Filtrar excluyendo inicio y fin de día
+    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 8) & (df_calc["Hora_num"] < 22)
     cond_sab = (df_calc["Día"] == "Sábado") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 17)
     cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
+
     df_central = df_calc[cond_lv | cond_sab | cond_dom]
 
     # Mínimo histórico en horario central
