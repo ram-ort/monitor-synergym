@@ -71,6 +71,94 @@ def guardar_en_csv(aforo_actual, aforo_maximo):
             writer.writerow(["Fecha", "Día", "Hora", "Aforo Actual", "Aforo Máximo", "Ocupación (%)"])
         writer.writerow([fecha, dia_semana, hora, aforo_actual, aforo_maximo, porcentaje])
 
+def actualizar_readme(df_completo):
+    if df_completo.empty:
+        return
+
+    # 1. Récord máximo histórico
+    idx_max = df_completo["Aforo Actual"].idxmax()
+    fila_max = df_completo.loc[idx_max]
+
+    # 2. Preparar tramos horarios redondeados para medias
+    df_calc = df_completo.copy()
+    hora_base = pd.to_datetime("2000-01-01 " + df_calc["Hora"])
+    df_calc["Hora_num"] = hora_base.dt.hour
+    df_calc["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
+    df_calc["Franja"] = df_calc["Hora_dt"].dt.strftime("%H:%M")
+
+    # Filtrar excluyendo la primera y la última hora de apertura de cada día
+    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 7) & (df_calc["Hora_num"] < 22)
+    cond_sab = (df_calc["Día"] == "Sábado") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 17)
+    cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
+    df_central = df_calc[cond_lv | cond_sab | cond_dom]
+
+    # Mínimo histórico en horario central
+    texto_min = "Sin datos suficientes aún"
+    if not df_central.empty:
+        idx_min = df_central["Aforo Actual"].idxmin()
+        fila_min = df_central.loc[idx_min]
+        texto_min = f"**{int(fila_min['Aforo Actual'])} personas** ({fila_min['Ocupación (%)']}%) — {fila_min['Día']} {fila_min['Fecha']} a las {fila_min['Hora'][:5]}"
+
+    # 3. Tabla resumen por día de la semana
+    filas_tabla = []
+    for dia in DIAS_SEMANA:
+        sub_central = df_central[df_central["Día"] == dia]
+        if not sub_central.empty:
+            medias_valle = sub_central.groupby("Franja")["Aforo Actual"].mean()
+            mejor_hora = medias_valle.idxmin()
+            media_min = round(medias_valle.min(), 1)
+            col_mejor = f"**{mejor_hora}** ({media_min} pers.)"
+        else:
+            col_mejor = "Pendiente"
+
+        sub_total = df_calc[df_calc["Día"] == dia]
+        if not sub_total.empty:
+            medias_punta = sub_total.groupby("Franja")["Aforo Actual"].mean()
+            peor_hora = medias_punta.idxmax()
+            media_max = round(medias_punta.max(), 1)
+            col_peor = f"{peor_hora} ({media_max} pers.)"
+        else:
+            col_peor = "Pendiente"
+
+        filas_tabla.append(f"| {dia} | {col_mejor} | {col_peor} |")
+
+    tabla_md = "\n".join(filas_tabla)
+    ultima_act = datetime.now(ZONA_HORARIA).strftime("%d/%m/%Y %H:%M")
+
+    contenido_readme = f"""# Monitor de Aforo - Synergym
+*Última actualización: {ultima_act} | Total de registros: {len(df_completo)}*
+
+## Resumen Estadístico
+
+* **Récord máximo histórico:** **{int(fila_max['Aforo Actual'])} personas** ({fila_max['Ocupación (%)']}%) — {fila_max['Día']} {fila_max['Fecha']} a las {fila_max['Hora'][:5]}
+* **Mínimo histórico (horario central):** {texto_min}
+
+### Mejores y peores horas por día (según media histórica)
+*(La "Mejor hora" excluye la primera y la última hora de apertura de cada jornada)*
+
+| Día | Mejor hora (menos gente) | Hora punta (más gente) |
+| :--- | :--- | :--- |
+{tabla_md}
+
+---
+
+## Últimos 7 días (Lunes a Viernes)
+![Últimos 7 días L-V](grafico_7d_lv.png)
+
+## Últimos 7 días (Sábado y Domingo)
+![Últimos 7 días S-D](grafico_7d_fs.png)
+
+## Media histórica (Lunes a Viernes)
+![Media histórica L-V](grafico_medias_lv.png)
+
+## Media histórica (Sábado y Domingo)
+![Media histórica S-D](grafico_medias_fs.png)
+"""
+
+    with open("README.md", mode="w", encoding="utf-8") as f:
+        f.write(contenido_readme)
+    print("README.md actualizado con las estadísticas.")
+
 def generar_graficos():
     if not os.path.exists(ARCHIVO_CSV):
         return
@@ -86,7 +174,7 @@ def generar_graficos():
     if not df_7d.empty:
         df_7d["Hora_dt"] = pd.to_datetime("2000-01-01 " + df_7d["Hora"])
 
-        # --- GRÁFICO 1: ÚLTIMOS 7 DÍAS (LUNES A VIERNES, LEYENDA ORDENADA L-V) ---
+        # --- GRÁFICO 1: ÚLTIMOS 7 DÍAS (LUNES A VIERNES) ---
         plt.figure(figsize=(12, 6))
         for dia_nombre in DIAS_LABORABLES:
             sub_df = df_7d[df_7d["Día"] == dia_nombre]
@@ -110,7 +198,7 @@ def generar_graficos():
         plt.savefig(ARCHIVO_GRAFICO_7D_LV, dpi=150)
         plt.close()
 
-        # --- GRÁFICO 2: ÚLTIMOS 7 DÍAS (SÁBADO Y DOMINGO, LEYENDA ORDENADA S-D) ---
+        # --- GRÁFICO 2: ÚLTIMOS 7 DÍAS (SÁBADO Y DOMINGO) ---
         plt.figure(figsize=(12, 6))
         for dia_nombre in DIAS_FINDE:
             sub_df = df_7d[df_7d["Día"] == dia_nombre]
@@ -184,7 +272,8 @@ def generar_graficos():
     plt.savefig(ARCHIVO_GRAFICO_MEDIAS_FS, dpi=150)
     plt.close()
 
-    print("Los 4 gráficos (L-V y S-D) se han actualizado correctamente.")
+    actualizar_readme(df_completo)
+    print("Los 4 gráficos y el README.md se han actualizado correctamente.")
 
 def ejecutar():
     if not gimnasio_abierto():
@@ -233,7 +322,7 @@ def ejecutar():
                     guardar_en_csv(aforo_actual, aforo_maximo)
                     print(f"Guardado (intento {intento}): {aforo_actual} / {aforo_maximo}")
                     generar_graficos()
-                    return  # Éxito: salimos de la función sin hacer más intentos
+                    return
                 else:
                     print(f"Texto inesperado: {texto}")
 
@@ -247,3 +336,4 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
+
