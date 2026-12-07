@@ -107,7 +107,7 @@ def actualizar_readme(df_completo):
         if not sub_central.empty:
             medias_valle = sub_central.groupby("Franja")["Aforo Actual"].mean()
             mejor_hora = medias_valle.idxmin()
-            media_min = round(medias_valle.min(), 1)
+            media_min = round(medias_valle.min())
             col_mejor = f"**{mejor_hora}** ({media_min} pers.)"
         else:
             col_mejor = "Pendiente"
@@ -116,7 +116,7 @@ def actualizar_readme(df_completo):
         if not sub_total.empty:
             medias_punta = sub_total.groupby("Franja")["Aforo Actual"].mean()
             peor_hora = medias_punta.idxmax()
-            media_max = round(medias_punta.max(), 1)
+            media_max = round(medias_punta.max())
             col_peor = f"{peor_hora} ({media_max} pers.)"
         else:
             col_peor = "Pendiente"
