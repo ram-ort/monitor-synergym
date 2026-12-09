@@ -15,7 +15,7 @@
 ## Resumen estadístico
 
 * **Récord máximo histórico:** **122 personas** (43.9%) — Martes 2026-12-01 a las 20:36
-* **Mínimo histórico (horario central):** **15 personas** (5.4%) — Sábado 2026-12-05 a las 15:21
+* **Mínimo histórico (horario central):** **12 personas** (4.3%) — Miércoles 2026-12-09 a las 11:36
 
 ### Mejores y peores horas por día (según media histórica)
 *(La "Mejor hora" excluye las primeras horas y la última de apertura de cada jornada)*
