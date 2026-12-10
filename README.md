@@ -20,8 +20,8 @@
 ### Mejores y peores horas por día (según media histórica)
 *(La "Mejor hora" excluye las primeras horas y la última de apertura de cada jornada)*
 
-| Día | Mejor hora (menos gente) | Hora punta (más gente) |
-| :--- | :--- | :--- |
+| Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
+| :--- | :--- | :--- | :--- |
 | Lunes | **12:35** (46 pers.) | **15:35** (41 pers.) | 20:20 (103 pers.) |
 | Martes | **13:50** (44 pers.) | **15:35** (40 pers.) | 19:05 (94 pers.) |
 | Miércoles | **11:50** (13 pers.) | **15:50** (28 pers.) | 18:20 (81 pers.) |
