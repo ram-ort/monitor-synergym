@@ -100,18 +100,35 @@ def actualizar_readme(df_completo):
         fila_min = df_central.loc[idx_min]
         texto_min = f"**{int(fila_min['Aforo Actual'])} personas** ({fila_min['Ocupación (%)']}%) — {fila_min['Día']} {fila_min['Fecha']} a las {fila_min['Hora'][:5]}"
 
-    # 3. Tabla resumen por día de la semana
+    # 3. Tabla resumen por día de la semana (Mañana < 14:30 | Tarde >= 14:30)
     filas_tabla = []
     for dia in DIAS_SEMANA:
         sub_central = df_central[df_central["Día"] == dia]
-        if not sub_central.empty:
-            medias_valle = sub_central.groupby("Franja")["Aforo Actual"].mean()
-            mejor_hora = medias_valle.idxmin()
-            media_min = round(medias_valle.min())
-            col_mejor = f"**{mejor_hora}** ({media_min} pers.)"
-        else:
-            col_mejor = "Pendiente"
 
+        # Mejor hora en la mañana (estrictamente antes de las 14:30)
+        sub_manana = sub_central[sub_central["Franja"] < "14:30"]
+        if not sub_manana.empty:
+            medias_manana = sub_manana.groupby("Franja")["Aforo Actual"].mean()
+            mejor_manana = medias_manana.idxmin()
+            media_min_m = round(medias_manana.min())
+            col_manana = f"**{mejor_manana}** ({media_min_m} pers.)"
+        else:
+            col_manana = "Pendiente"
+
+                # Mejor hora en la tarde (desde las 14:30 en adelante)
+        if dia == "Domingo":
+            col_tarde = "—"
+        else:
+            sub_tarde = sub_central[sub_central["Franja"] >= "14:30"]
+            if not sub_tarde.empty:
+                medias_tarde = sub_tarde.groupby("Franja")["Aforo Actual"].mean()
+                mejor_tarde = medias_tarde.idxmin()
+                media_min_t = round(medias_tarde.min())
+                col_tarde = f"**{mejor_tarde}** ({media_min_t} pers.)"
+            else:
+                col_tarde = "Pendiente"
+
+        # Hora punta (todo el horario del día)
         sub_total = df_calc[df_calc["Día"] == dia]
         if not sub_total.empty:
             medias_punta = sub_total.groupby("Franja")["Aforo Actual"].mean()
@@ -121,7 +138,7 @@ def actualizar_readme(df_completo):
         else:
             col_peor = "Pendiente"
 
-        filas_tabla.append(f"| {dia} | {col_mejor} | {col_peor} |")
+        filas_tabla.append(f"| {dia} | {col_manana} | {col_tarde} | {col_peor} |")
 
     tabla_md = "\n".join(filas_tabla)
 
