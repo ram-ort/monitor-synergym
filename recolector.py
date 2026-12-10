@@ -164,8 +164,9 @@ def actualizar_readme(df_completo):
 ### Mejores y peores horas por día (según media histórica)
 *(La "Mejor hora" excluye las primeras horas y la última de apertura de cada jornada)*
 
-| Día | Mejor hora (menos gente) | Hora punta (más gente) |
-| :--- | :--- | :--- |
+| Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
+| :--- | :--- | :--- | :--- |
+
 {tabla_md}
 
 """
