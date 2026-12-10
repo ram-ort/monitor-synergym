@@ -166,7 +166,6 @@ def actualizar_readme(df_completo):
 
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
-
 {tabla_md}
 
 """
