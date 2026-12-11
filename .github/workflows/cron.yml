@@ -24,7 +24,7 @@ jobs:
 
       - name: Instalar dependencias
         run: |
-          pip install playwright pandas plotly
+          pip install playwright pandas matplotlib plotly
           playwright install chromium
 
       - name: Ejecutar recolector y generar gráfico
