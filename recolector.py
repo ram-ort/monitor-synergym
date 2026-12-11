@@ -155,7 +155,7 @@ def actualizar_readme(df_completo):
 * **Mínimo histórico (horario central):** {texto_min}
 
 ### Mejores y peores horas por día (según media histórica)
-*(Las mejores horas excluyen las 2 primeras horas y la última de L-V, y la 1ª y última de S-D)*
+*(Excluyendo primeras y últimas horas)*
 
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
@@ -163,16 +163,16 @@ def actualizar_readme(df_completo):
 
 ---
 
-## Media histórica (Lunes a Viernes)
+## Media histórica (lunes a viernes)
 ![Media histórica L-V](grafico_medias_lv.png)
 
-## Media histórica (Sábado y Domingo)
+## Media histórica (sábado y domingo)
 ![Media histórica S-D](grafico_medias_fs.png)
 
-## Últimos 7 días (Lunes a Viernes)
+## Últimos 7 días (lunes a viernes)
 ![Últimos 7 días L-V](grafico_7d_lv.png)
 
-## Últimos 7 días (Sábado y Domingo)
+## Últimos 7 días (sábado y domingo)
 ![Últimos 7 días S-D](grafico_7d_fs.png)
 """
 
@@ -213,7 +213,7 @@ def generar_graficos():
         ax = plt.gca()
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
         ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
-        plt.title("Evolución del Aforo - Últimos 7 días (Lunes a Viernes)", fontsize=14, fontweight="bold")
+        plt.title("Evolución del Aforo - Últimos 7 días (lunes a viernes)", fontsize=14, fontweight="bold")
         plt.xlabel("Hora del día", fontsize=11)
         plt.ylabel("Personas en el gimnasio", fontsize=11)
         plt.grid(True, linestyle="--", alpha=0.4)
@@ -234,7 +234,7 @@ def generar_graficos():
         ax = plt.gca()
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
         ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
-        plt.title("Evolución del Aforo - Últimos 7 días (Sábado y Domingo)", fontsize=14, fontweight="bold")
+        plt.title("Evolución del Aforo - Últimos 7 días (sábado y domingo)", fontsize=14, fontweight="bold")
         plt.xlabel("Hora del día", fontsize=11)
         plt.ylabel("Personas en el gimnasio", fontsize=11)
         plt.grid(True, linestyle="--", alpha=0.4)
@@ -254,7 +254,7 @@ def generar_graficos():
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
-    plt.title("Aforo Medio Histórico (Lunes a Viernes)", fontsize=14, fontweight="bold")
+    plt.title("Aforo Medio Histórico (lunes a viernes)", fontsize=14, fontweight="bold")
     plt.xlabel("Hora del día", fontsize=11)
     plt.ylabel("Media de personas", fontsize=11)
     plt.grid(True, linestyle="--", alpha=0.4)
@@ -274,7 +274,7 @@ def generar_graficos():
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
-    plt.title("Aforo Medio Histórico (Sábado y Domingo)", fontsize=14, fontweight="bold")
+    plt.title("Aforo Medio Histórico (sábado y domingo)", fontsize=14, fontweight="bold")
     plt.xlabel("Hora del día", fontsize=11)
     plt.ylabel("Media de personas", fontsize=11)
     plt.grid(True, linestyle="--", alpha=0.4)
@@ -287,10 +287,10 @@ def generar_graficos():
     fig = make_subplots(
         rows=4, cols=1,
         subplot_titles=(
-            "Media histórica (Lunes a Viernes)",
-            "Media histórica (Sábado y Domingo)",
-            "Últimos 7 días (Lunes a Viernes)",
-            "Últimos 7 días (Sábado y Domingo)"
+            "Media histórica (lunes a viernes)",
+            "Media histórica (sábado y domingo)",
+            "Últimos 7 días (lunes a viernes)",
+            "Últimos 7 días (sábado y domingo)"
         ),
         vertical_spacing=0.07
     )
