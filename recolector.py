@@ -101,12 +101,6 @@ def actualizar_readme(df_completo):
     cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
     df_central = df_calc[cond_lv | cond_sab | cond_dom]
 
-    texto_min = "Sin datos suficientes aún"
-    if not df_central.empty:
-        idx_min = df_central["Aforo Actual"].idxmin()
-        fila_min = df_central.loc[idx_min]
-        texto_min = f"**{int(fila_min['Aforo Actual'])} personas** ({fila_min['Ocupación (%)']}%) — {fila_min['Día']} {fila_min['Fecha']} a las {fila_min['Hora'][:5]}"
-
     filas_tabla = []
     for dia in DIAS_SEMANA:
         sub_central = df_central[df_central["Día"] == dia]
@@ -152,7 +146,6 @@ def actualizar_readme(df_completo):
 ## Resumen estadístico
 
 * **Récord máximo histórico:** **{int(fila_max['Aforo Actual'])} personas** ({fila_max['Ocupación (%)']}%) — {fila_max['Día']} {fila_max['Fecha']} a las {fila_max['Hora'][:5]}
-* **Mínimo histórico (horario central):** {texto_min}
 
 ### Mejores y peores horas por día (según media histórica)
 *(Excluyendo primeras y últimas horas)*
