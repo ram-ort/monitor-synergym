@@ -147,7 +147,7 @@ def actualizar_readme(df_completo):
 
     contenido_readme = f"""# Monitor de Aforo - Synergym
 
-👉 **[Abrir panel de gráficos interactivos](ram-ort.github.io/monitor-synergym/)**
+👉 **[Abrir panel de gráficos interactivos](https://ram-ort.github.io/monitor-synergym/)**
 
 ## Resumen estadístico
 
