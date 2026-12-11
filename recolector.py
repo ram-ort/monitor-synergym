@@ -276,22 +276,31 @@ def generar_graficos():
     plt.savefig(ARCHIVO_GRAFICO_MEDIAS_FS, dpi=150)
     plt.close()
 
-    # --- WEB INTERACTIVA PLOTLY (4 GRÁFICOS INDEPENDIENTES) ---
+    # --- WEB INTERACTIVA PLOTLY (OPTIMIZADA PARA MÓVIL Y PC) ---
     figuras_html = []
 
     def crear_html_grafico(fig_obj, titulo):
-        fig_obj.update_xaxes(tickformat="%H:%M", dtick=3600000)
-        fig_obj.update_yaxes(title_text="Personas")
+        fig_obj.update_xaxes(tickformat="%H:%M", dtick=7200000) # Etiquetas cada 2h para que no se monten en móvil
+        fig_obj.update_yaxes(title_text="")
         fig_obj.update_layout(
-            title_text=titulo,
-            height=450,
+            title=dict(text=titulo, font=dict(size=15), x=0.02, y=0.96),
+            height=420,
             hovermode="x unified",
             template="plotly_white",
-            margin=dict(l=40, r=40, t=50, b=40)
+            dragmode=False, # Evita hacer zoom accidental al deslizar la página en el móvil
+            legend=dict(
+                orientation="h",      # Leyenda horizontal arriba
+                yanchor="bottom",
+                y=1.02,
+                xanchor="left",
+                x=0,
+                font=dict(size=11)
+            ),
+            margin=dict(l=30, r=10, t=85, b=35)
         )
-        # Solo incluimos la librería JS de Plotly en el primer gráfico para que la web cargue volando
         incluir_js = "cdn" if len(figuras_html) == 0 else False
-        figuras_html.append(fig_obj.to_html(full_html=False, include_plotlyjs=incluir_js))
+        # displayModeBar=False oculta la barra de iconos que tapa el gráfico en móvil
+        figuras_html.append(fig_obj.to_html(full_html=False, include_plotlyjs=incluir_js, config={"displayModeBar": False, "responsive": True}))
 
     # 1. Media histórica L-V
     fig1 = go.Figure()
@@ -302,9 +311,10 @@ def generar_graficos():
                 x=datos["Hora_dt"], y=datos["Aforo Actual"].round(1),
                 mode="lines+markers", name=dia,
                 line=dict(color=COLORES_DIAS[dia], width=2.5),
-                hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + dia + "</extra>"
+                marker=dict(size=5),
+                hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
             ))
-    crear_html_grafico(fig1, "Media histórica (lunes a viernes)")
+    crear_html_grafico(fig1, "Media histórica (Lunes a Viernes)")
 
     # 2. Media histórica S-D
     fig2 = go.Figure()
@@ -315,9 +325,10 @@ def generar_graficos():
                 x=datos["Hora_dt"], y=datos["Aforo Actual"].round(1),
                 mode="lines+markers", name=dia,
                 line=dict(color=COLORES_DIAS[dia], width=2.5),
-                hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + dia + "</extra>"
+                marker=dict(size=5),
+                hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
             ))
-    crear_html_grafico(fig2, "Media histórica (sábado y domingo)")
+    crear_html_grafico(fig2, "Media histórica (Sábado y Domingo)")
 
     # 3. Últimos 7 días L-V
     fig3 = go.Figure()
@@ -326,14 +337,16 @@ def generar_graficos():
             sub = df_7d[df_7d["Día"] == dia]
             for fecha, datos in sub.groupby("Fecha"):
                 datos = datos.sort_values("Hora_dt")
-                etiqueta = f"{dia} ({fecha})"
+                # Etiqueta corta para móvil: ej. "Lun 07/12"
+                etiqueta_corta = f"{dia[:3]} {fecha[8:10]}/{fecha[5:7]}"
                 fig3.add_trace(go.Scatter(
                     x=datos["Hora_dt"], y=datos["Aforo Actual"],
-                    mode="lines+markers", name=etiqueta,
+                    mode="lines+markers", name=etiqueta_corta,
                     line=dict(color=COLORES_DIAS[dia], width=2.5),
-                    hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + etiqueta + "</extra>"
+                    marker=dict(size=5),
+                    hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig3, "Últimos 7 días (lunes a viernes)")
+    crear_html_grafico(fig3, "Últimos 7 días (Lunes a Viernes)")
 
     # 4. Últimos 7 días S-D
     fig4 = go.Figure()
@@ -342,38 +355,40 @@ def generar_graficos():
             sub = df_7d[df_7d["Día"] == dia]
             for fecha, datos in sub.groupby("Fecha"):
                 datos = datos.sort_values("Hora_dt")
-                etiqueta = f"{dia} ({fecha})"
+                etiqueta_corta = f"{dia[:3]} {fecha[8:10]}/{fecha[5:7]}"
                 fig4.add_trace(go.Scatter(
                     x=datos["Hora_dt"], y=datos["Aforo Actual"],
-                    mode="lines+markers", name=etiqueta,
+                    mode="lines+markers", name=etiqueta_corta,
                     line=dict(color=COLORES_DIAS[dia], width=2.5),
-                    hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + etiqueta + "</extra>"
+                    marker=dict(size=5),
+                    hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig4, "Últimos 7 días (sábado y domingo)")
+    crear_html_grafico(fig4, "Últimos 7 días (Sábado y Domingo)")
 
-    # Guardar los 4 gráficos independientes en index.html
     html_final = f"""<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitor de Aforo - Synergym</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Aforo Synergym</title>
     <style>
-        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background: #f8f9fa; }}
-        h1 {{ text-align: center; color: #222; }}
-        p.sub {{ text-align: center; color: #666; margin-bottom: 30px; }}
-        .caja-grafico {{ background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 25px; }}
+        * {{ box-sizing: border-box; }}
+        body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 1100px; margin: 0 auto; padding: 10px; background: #f4f6f8; }}
+        h1 {{ text-align: center; color: #222; font-size: 1.3rem; margin: 10px 0 5px; }}
+        p.sub {{ text-align: center; color: #666; font-size: 0.85rem; margin-bottom: 15px; }}
+        .caja-grafico {{ background: white; padding: 8px 4px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.06); margin-bottom: 16px; overflow: hidden; }}
     </style>
 </head>
 <body>
-    <h1>Panel Interactivo de Aforo - Synergym</h1>
-    <p class="sub">Haz <b>un clic</b> en un día de la leyenda para ocultarlo/mostrarlo, o <b>doble clic</b> para dejar solo ese día.</p>
+    <h1>Aforo Synergym</h1>
+    <p class="sub">Toca un día arriba para ocultarlo o mostrarlo.</p>
     {''.join(f'<div class="caja-grafico">{g}</div>' for g in figuras_html)}
 </body>
 </html>"""
 
     with open(ARCHIVO_HTML, mode="w", encoding="utf-8") as f:
         f.write(html_final)
+
 
     actualizar_readme(df_completo)
     print("Gráficos PNG, panel interactivo index.html y README.md actualizados.")
