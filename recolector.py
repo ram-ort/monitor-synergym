@@ -43,6 +43,17 @@ COLORES_DIAS = {
     "Domingo": "#e377c2"     # Rosa
 }
 
+# Mapa fijo de estilos de línea y marcadores por día de la semana
+ESTILOS_DIAS = {
+    "Lunes":     {"linestyle": "-",  "marker": "o"},  # Continua + Círculo
+    "Martes":    {"linestyle": "--", "marker": "s"},  # Discontinua + Cuadrado
+    "Miércoles": {"linestyle": "-.", "marker": "^"},  # Punto-raya + Triángulo arriba
+    "Jueves":    {"linestyle": ":",  "marker": "D"},  # Punteada + Rombo
+    "Viernes":   {"linestyle": "-",  "marker": "v"},  # Continua + Triángulo abajo
+    "Sábado":    {"linestyle": "-",  "marker": "o"},  # Continua + Círculo
+    "Domingo":   {"linestyle": "--", "marker": "s"}   # Discontinua + Cuadrado
+}
+
 def gimnasio_abierto():
     ahora = datetime.now(ZONA_HORARIA)
     dia = ahora.weekday()
@@ -86,7 +97,7 @@ def actualizar_readme(df_completo):
     df_calc["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
     df_calc["Franja"] = df_calc["Hora_dt"].dt.strftime("%H:%M")
 
-# Filtrar excluyendo inicio y fin de día
+    # Filtrar excluyendo inicio y fin de día
     cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 21)
     cond_sab = (df_calc["Día"] == "Sábado") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 17)
     cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
@@ -146,12 +157,12 @@ def actualizar_readme(df_completo):
 
 ## Media histórica (lunes a viernes)
 ![Media histórica L-V](grafico_medias_lv.png)
-    
-## Últimos 7 días (lunes a viernes)
-![Últimos 7 días L-V](grafico_7d_lv.png)
 
 ## Media histórica (sábado y domingo)
 ![Media histórica S-D](grafico_medias_fs.png)
+    
+## Últimos 7 días (lunes a viernes)
+![Últimos 7 días L-V](grafico_7d_lv.png)
 
 ## Últimos 7 días (sábado y domingo)
 ![Últimos 7 días S-D](grafico_7d_fs.png)
@@ -167,7 +178,6 @@ def actualizar_readme(df_completo):
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
 {tabla_md}
-
 """
 
     with open("README.md", mode="w", encoding="utf-8") as f:
@@ -197,7 +207,19 @@ def generar_graficos():
                 datos_dia = datos_dia.sort_values("Hora_dt")
                 etiqueta = f"{dia_nombre} ({fecha})"
                 color_linea = COLORES_DIAS.get(dia_nombre, "#333333")
-                plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=etiqueta)
+                estilo = ESTILOS_DIAS.get(dia_nombre, {"linestyle": "-", "marker": "o"})
+                plt.plot(
+                    datos_dia["Hora_dt"],
+                    datos_dia["Aforo Actual"],
+                    color=color_linea,
+                    linestyle=estilo["linestyle"],
+                    marker=estilo["marker"],
+                    markersize=5,
+                    linewidth=2,
+                    alpha=0.85,
+                    label=etiqueta  # (o label=dia_semana en los gráficos de medias)
+            )
+
 
         ax = plt.gca()
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -221,7 +243,19 @@ def generar_graficos():
                 datos_dia = datos_dia.sort_values("Hora_dt")
                 etiqueta = f"{dia_nombre} ({fecha})"
                 color_linea = COLORES_DIAS.get(dia_nombre, "#333333")
-                plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=etiqueta)
+                estilo = ESTILOS_DIAS.get(dia_nombre, {"linestyle": "-", "marker": "o"})
+                plt.plot(
+                    datos_dia["Hora_dt"],
+                    datos_dia["Aforo Actual"],
+                    color=color_linea,
+                    linestyle=estilo["linestyle"],
+                    marker=estilo["marker"],
+                    markersize=5,
+                    linewidth=2,
+                    alpha=0.85,
+                    label=etiqueta  # (o label=dia_semana en los gráficos de medias)
+            )
+
 
         ax = plt.gca()
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -249,7 +283,19 @@ def generar_graficos():
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
         if not datos_dia.empty:
             color_linea = COLORES_DIAS.get(dia_semana, "#333333")
-            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=dia_semana)
+            estilo = ESTILOS_DIAS.get(dia_semana, {"linestyle": "-", "marker": "o"})
+            plt.plot(
+                datos_dia["Hora_dt"],
+                datos_dia["Aforo Actual"],
+                color=color_linea,
+                linestyle=estilo["linestyle"],
+                marker=estilo["marker"],
+                markersize=5,
+                linewidth=2,
+                alpha=0.85,
+                label=dia_semana  # (o label=dia_semana en los gráficos de medias)
+            )
+
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
@@ -271,7 +317,18 @@ def generar_graficos():
         datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
         if not datos_dia.empty:
             color_linea = COLORES_DIAS.get(dia_semana, "#333333")
-            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], marker="o", markersize=4, linewidth=2, color=color_linea, label=dia_semana)
+            estilo = ESTILOS_DIAS.get(dia_semana, {"linestyle": "-", "marker": "o"})
+            plt.plot(
+                datos_dia["Hora_dt"],
+                datos_dia["Aforo Actual"],
+                color=color_linea,
+                linestyle=estilo["linestyle"],
+                marker=estilo["marker"],
+                markersize=5,
+                linewidth=2,
+                alpha=0.85,
+                label=dia_semana  # (o label=dia_semana en los gráficos de medias)
+            )
 
     ax = plt.gca()
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
