@@ -1,6 +1,6 @@
 # Monitor de Aforo - Synergym
 
-👉 **[Abrir panel de gráficos interactivos](https://github.io)**
+👉 **[Abrir panel de gráficos interactivos](ram-ort.github.io/monitor-synergym/)**
 
 ## Resumen estadístico
 
