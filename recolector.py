@@ -314,7 +314,7 @@ def generar_graficos():
                 marker=dict(size=5),
                 hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
             ))
-    crear_html_grafico(fig1, "Media histórica (Lunes a Viernes)")
+    crear_html_grafico(fig1, "Media histórica (lunes a viernes)")
 
     # 2. Media histórica S-D
     fig2 = go.Figure()
@@ -328,7 +328,7 @@ def generar_graficos():
                 marker=dict(size=5),
                 hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
             ))
-    crear_html_grafico(fig2, "Media histórica (Sábado y Domingo)")
+    crear_html_grafico(fig2, "Media histórica (sábado y domingo)")
 
     # 3. Últimos 7 días L-V
     fig3 = go.Figure()
@@ -346,7 +346,7 @@ def generar_graficos():
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig3, "Últimos 7 días (Lunes a Viernes)")
+    crear_html_grafico(fig3, "Últimos 7 días (lunes a viernes)")
 
     # 4. Últimos 7 días S-D
     fig4 = go.Figure()
@@ -363,7 +363,7 @@ def generar_graficos():
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig4, "Últimos 7 días (Sábado y Domingo)")
+    crear_html_grafico(fig4, "Últimos 7 días (sábado y domingo)")
 
     html_final = f"""<!DOCTYPE html>
 <html lang="es">
@@ -381,7 +381,7 @@ def generar_graficos():
 </head>
 <body>
     <h1>Aforo Synergym</h1>
-    <p class="sub">Toca un día arriba para ocultarlo o mostrarlo.</p>
+    <p class="sub">Toca un día en la leyenda para ocultarlo. Doble toque deja sólo ese día.</p>
     {''.join(f'<div class="caja-grafico">{g}</div>' for g in figuras_html)}
 </body>
 </html>"""
