@@ -6,6 +6,10 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.dates as mdates
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
@@ -20,6 +24,10 @@ if NOMBRE_GIMNASIO == "-":
 
 ARCHIVO_CSV = "historial_aforo.csv"
 ARCHIVO_HTML = "index.html"
+ARCHIVO_GRAFICO_7D_LV = "grafico_7d_lv.png"
+ARCHIVO_GRAFICO_7D_FS = "grafico_7d_fs.png"
+ARCHIVO_GRAFICO_MEDIAS_LV = "grafico_medias_lv.png"
+ARCHIVO_GRAFICO_MEDIAS_FS = "grafico_medias_fs.png"
 
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
@@ -35,6 +43,16 @@ COLORES_DIAS = {
     "Viernes": "#9467bd",
     "Sábado": "#8c564b",
     "Domingo": "#e377c2"
+}
+
+ESTILOS_DIAS = {
+    "Lunes":     {"linestyle": "-",  "marker": "o"},
+    "Martes":    {"linestyle": "--", "marker": "s"},
+    "Miércoles": {"linestyle": "-.", "marker": "^"},
+    "Jueves":    {"linestyle": ":",  "marker": "D"},
+    "Viernes":   {"linestyle": "-",  "marker": "v"},
+    "Sábado":    {"linestyle": "-",  "marker": "o"},
+    "Domingo":   {"linestyle": "--", "marker": "s"}
 }
 
 def gimnasio_abierto():
@@ -78,7 +96,7 @@ def actualizar_readme(df_completo):
     df_calc["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
     df_calc["Franja"] = df_calc["Hora_dt"].dt.strftime("%H:%M")
 
-    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 22)
+    cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 8) & (df_calc["Hora_num"] < 22)
     cond_sab = (df_calc["Día"] == "Sábado") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 17)
     cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
     df_central = df_calc[cond_lv | cond_sab | cond_dom]
@@ -137,16 +155,31 @@ def actualizar_readme(df_completo):
 * **Mínimo histórico (horario central):** {texto_min}
 
 ### Mejores y peores horas por día (según media histórica)
-*(La "Mejor hora" excluye las primeras horas y la última de apertura de cada jornada)*
+*(Las mejores horas excluyen las 2 primeras horas y la última de L-V, y la 1ª y última de S-D)*
 
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
 {tabla_md}
+
+---
+
+## Media histórica (Lunes a Viernes)
+![Media histórica L-V](grafico_medias_lv.png)
+
+## Media histórica (Sábado y Domingo)
+![Media histórica S-D](grafico_medias_fs.png)
+
+## Últimos 7 días (Lunes a Viernes)
+![Últimos 7 días L-V](grafico_7d_lv.png)
+
+## Últimos 7 días (Sábado y Domingo)
+![Últimos 7 días S-D](grafico_7d_fs.png)
 """
 
     with open("README.md", mode="w", encoding="utf-8") as f:
         f.write(contenido_readme)
     print("README.md actualizado.")
+
 
 def generar_graficos():
     if not os.path.exists(ARCHIVO_CSV):
@@ -156,19 +189,101 @@ def generar_graficos():
     if df_completo.empty:
         return
 
-    # Preparar datos de medias redondeadas
-    df_medias = df_completo.copy()
-    hora_base = pd.to_datetime("2000-01-01 " + df_medias["Hora"])
-    df_medias["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
-    medias = df_medias.groupby(["Día", "Hora_dt"])["Aforo Actual"].mean().reset_index()
-
-    # Preparar datos últimos 7 días
     hace_7_dias = (datetime.now(ZONA_HORARIA) - timedelta(days=6)).strftime("%Y-%m-%d")
     df_7d = df_completo[df_completo["Fecha"] >= hace_7_dias].copy()
     if not df_7d.empty:
         df_7d["Hora_dt"] = pd.to_datetime("2000-01-01 " + df_7d["Hora"])
 
-    # Crear figura interactiva con 4 paneles apilados
+    df_medias = df_completo.copy()
+    hora_base = pd.to_datetime("2000-01-01 " + df_medias["Hora"])
+    df_medias["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
+    medias = df_medias.groupby(["Día", "Hora_dt"])["Aforo Actual"].mean().reset_index()
+
+    # --- GRÁFICOS PNG ---
+    if not df_7d.empty:
+        plt.figure(figsize=(12, 6))
+        for dia_nombre in DIAS_LABORABLES:
+            sub_df = df_7d[df_7d["Día"] == dia_nombre]
+            for fecha, datos_dia in sub_df.groupby("Fecha"):
+                datos_dia = datos_dia.sort_values("Hora_dt")
+                estilo = ESTILOS_DIAS.get(dia_nombre, {"linestyle": "-", "marker": "o"})
+                plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], color=COLORES_DIAS[dia_nombre],
+                         linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
+                         label=f"{dia_nombre} ({fecha})")
+        ax = plt.gca()
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+        ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+        plt.title("Evolución del Aforo - Últimos 7 días (Lunes a Viernes)", fontsize=14, fontweight="bold")
+        plt.xlabel("Hora del día", fontsize=11)
+        plt.ylabel("Personas en el gimnasio", fontsize=11)
+        plt.grid(True, linestyle="--", alpha=0.4)
+        plt.legend(title="Días laborables", bbox_to_anchor=(1.02, 1), loc="upper left")
+        plt.tight_layout()
+        plt.savefig(ARCHIVO_GRAFICO_7D_LV, dpi=150)
+        plt.close()
+
+        plt.figure(figsize=(12, 6))
+        for dia_nombre in DIAS_FINDE:
+            sub_df = df_7d[df_7d["Día"] == dia_nombre]
+            for fecha, datos_dia in sub_df.groupby("Fecha"):
+                datos_dia = datos_dia.sort_values("Hora_dt")
+                estilo = ESTILOS_DIAS.get(dia_nombre, {"linestyle": "-", "marker": "o"})
+                plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], color=COLORES_DIAS[dia_nombre],
+                         linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
+                         label=f"{dia_nombre} ({fecha})")
+        ax = plt.gca()
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+        ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+        plt.title("Evolución del Aforo - Últimos 7 días (Sábado y Domingo)", fontsize=14, fontweight="bold")
+        plt.xlabel("Hora del día", fontsize=11)
+        plt.ylabel("Personas en el gimnasio", fontsize=11)
+        plt.grid(True, linestyle="--", alpha=0.4)
+        plt.legend(title="Fin de semana", bbox_to_anchor=(1.02, 1), loc="upper left")
+        plt.tight_layout()
+        plt.savefig(ARCHIVO_GRAFICO_7D_FS, dpi=150)
+        plt.close()
+
+    plt.figure(figsize=(12, 6))
+    for dia_semana in DIAS_LABORABLES:
+        datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
+        if not datos_dia.empty:
+            estilo = ESTILOS_DIAS.get(dia_semana, {"linestyle": "-", "marker": "o"})
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], color=COLORES_DIAS[dia_semana],
+                     linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
+                     label=dia_semana)
+    ax = plt.gca()
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+    plt.title("Aforo Medio Histórico (Lunes a Viernes)", fontsize=14, fontweight="bold")
+    plt.xlabel("Hora del día", fontsize=11)
+    plt.ylabel("Media de personas", fontsize=11)
+    plt.grid(True, linestyle="--", alpha=0.4)
+    plt.legend(title="Días laborables", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.tight_layout()
+    plt.savefig(ARCHIVO_GRAFICO_MEDIAS_LV, dpi=150)
+    plt.close()
+
+    plt.figure(figsize=(12, 6))
+    for dia_semana in DIAS_FINDE:
+        datos_dia = medias[medias["Día"] == dia_semana].sort_values("Hora_dt")
+        if not datos_dia.empty:
+            estilo = ESTILOS_DIAS.get(dia_semana, {"linestyle": "-", "marker": "o"})
+            plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], color=COLORES_DIAS[dia_semana],
+                     linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
+                     label=dia_semana)
+    ax = plt.gca()
+    ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
+    ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
+    plt.title("Aforo Medio Histórico (Sábado y Domingo)", fontsize=14, fontweight="bold")
+    plt.xlabel("Hora del día", fontsize=11)
+    plt.ylabel("Media de personas", fontsize=11)
+    plt.grid(True, linestyle="--", alpha=0.4)
+    plt.legend(title="Fin de semana", bbox_to_anchor=(1.02, 1), loc="upper left")
+    plt.tight_layout()
+    plt.savefig(ARCHIVO_GRAFICO_MEDIAS_FS, dpi=150)
+    plt.close()
+
+    # --- WEB INTERACTIVA PLOTLY ---
     fig = make_subplots(
         rows=4, cols=1,
         subplot_titles=(
@@ -180,7 +295,6 @@ def generar_graficos():
         vertical_spacing=0.07
     )
 
-    # 1. Media histórica L-V
     for dia in DIAS_LABORABLES:
         datos = medias[medias["Día"] == dia].sort_values("Hora_dt")
         if not datos.empty:
@@ -191,7 +305,6 @@ def generar_graficos():
                 hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + dia + "</extra>"
             ), row=1, col=1)
 
-    # 2. Media histórica S-D
     for dia in DIAS_FINDE:
         datos = medias[medias["Día"] == dia].sort_values("Hora_dt")
         if not datos.empty:
@@ -202,7 +315,6 @@ def generar_graficos():
                 hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + dia + "</extra>"
             ), row=2, col=1)
 
-    # 3. Últimos 7 días L-V
     if not df_7d.empty:
         for dia in DIAS_LABORABLES:
             sub = df_7d[df_7d["Día"] == dia]
@@ -216,7 +328,6 @@ def generar_graficos():
                     hovertemplate="%{x|%H:%M} → <b>%{y} pers.</b><extra>" + etiqueta + "</extra>"
                 ), row=3, col=1)
 
-        # 4. Últimos 7 días S-D
         for dia in DIAS_FINDE:
             sub = df_7d[df_7d["Día"] == dia]
             for fecha, datos in sub.groupby("Fecha"):
@@ -240,8 +351,7 @@ def generar_graficos():
 
     fig.write_html(ARCHIVO_HTML, include_plotlyjs="cdn")
     actualizar_readme(df_completo)
-    print("Panel interactivo index.html y README.md actualizados.")
-
+    print("Gráficos PNG, panel interactivo index.html y README.md actualizados.")
 
 def ejecutar():
     if not gimnasio_abierto():
@@ -304,4 +414,3 @@ def ejecutar():
 
 if __name__ == "__main__":
     ejecutar()
-
