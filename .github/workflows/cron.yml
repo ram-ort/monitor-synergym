@@ -34,11 +34,11 @@ jobs:
           SYNERGYM_GYM: ${{ secrets.SYNERGYM_GYM }}
         run: python recolector.py
 
-      - name: Guardar cambios en CSV y web
+      - name: Guardar cambios en CSV, gráficos y web
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add historial_aforo.csv README.md index.html || true
-          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualizar aforo y panel interactivo" && git push)
+          git add historial_aforo.csv README.md index.html grafico_7d_lv.png grafico_7d_fs.png grafico_medias_lv.png grafico_medias_fs.png || true
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Actualizar aforo, gráficos y panel interactivo" && git push)
 
 
