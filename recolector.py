@@ -11,7 +11,6 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 
 # --- CONFIGURACIÓN ---
 URL_AFORO = "https://synergym.provis.es/Ocupacion/Prevision"
