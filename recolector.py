@@ -143,6 +143,18 @@ def actualizar_readme(df_completo):
 
 👉 **[Abrir panel de gráficos interactivos](https://ram-ort.github.io/monitor-synergym/)**
 
+## Media histórica (sábado y domingo)
+![Media histórica S-D](grafico_medias_fs.png)
+
+## Últimos 7 días (sábado y domingo)
+![Últimos 7 días S-D](grafico_7d_fs.png)
+
+## Media histórica (lunes a viernes)
+![Media histórica L-V](grafico_medias_lv.png)
+
+## Últimos 7 días (lunes a viernes)
+![Últimos 7 días L-V](grafico_7d_lv.png)
+
 ## Resumen estadístico
 
 * **Récord máximo histórico:** **{int(fila_max['Aforo Actual'])} personas** ({fila_max['Ocupación (%)']}%) — {fila_max['Día']} {fila_max['Fecha']} a las {fila_max['Hora'][:5]}
@@ -153,22 +165,7 @@ def actualizar_readme(df_completo):
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
 {tabla_md}
-
----
-
-## Media histórica (lunes a viernes)
-![Media histórica L-V](grafico_medias_lv.png)
-
-## Últimos 7 días (lunes a viernes)
-![Últimos 7 días L-V](grafico_7d_lv.png)
-
-## Media histórica (sábado y domingo)
-![Media histórica S-D](grafico_medias_fs.png)
-
-## Últimos 7 días (sábado y domingo)
-![Últimos 7 días S-D](grafico_7d_fs.png)
-"""
-
+    
     with open("README.md", mode="w", encoding="utf-8") as f:
         f.write(contenido_readme)
     print("README.md actualizado.")
