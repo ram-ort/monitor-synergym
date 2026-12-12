@@ -190,6 +190,9 @@ def generar_graficos():
     df_medias["Hora_dt"] = (hora_base - pd.Timedelta(minutes=5)).dt.round("15min") + pd.Timedelta(minutes=5)
     medias = df_medias.groupby(["Día", "Hora_dt"])["Aforo Actual"].mean().reset_index()
 
+    inicio_fs = pd.to_datetime("2000-01-01 09:00:00")
+    fin_fs = pd.to_datetime("2000-01-01 18:00:00")
+
     # --- GRÁFICOS PNG ---
     if not df_7d.empty:
         plt.figure(figsize=(12, 6))
@@ -223,6 +226,7 @@ def generar_graficos():
                          linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
                          label=f"{dia_nombre} ({fecha})")
         ax = plt.gca()
+        ax.set_xlim(inicio_fs, fin_fs)
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
         ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
         plt.title("Evolución del Aforo - Últimos 7 días (sábado y domingo)", fontsize=14, fontweight="bold")
@@ -263,6 +267,7 @@ def generar_graficos():
                      linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
                      label=dia_semana)
     ax = plt.gca()
+    ax.set_xlim(inicio_fs, fin_fs)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
     plt.title("Aforo Medio Histórico (sábado y domingo)", fontsize=14, fontweight="bold")
@@ -277,17 +282,17 @@ def generar_graficos():
     # --- WEB INTERACTIVA PLOTLY (OPTIMIZADA PARA MÓVIL Y PC) ---
     figuras_html = []
 
-    def crear_html_grafico(fig_obj, titulo):
-        fig_obj.update_xaxes(tickformat="%H:%M", dtick=7200000) # Etiquetas cada 2h para que no se monten en móvil
+    def crear_html_grafico(fig_obj, titulo, rango_x=None):
+        fig_obj.update_xaxes(tickformat="%H:%M", dtick=7200000, range=rango_x)
         fig_obj.update_yaxes(title_text="")
         fig_obj.update_layout(
             title=dict(text=titulo, font=dict(size=15), x=0.02, y=0.96),
             height=420,
             hovermode="x unified",
             template="plotly_white",
-            dragmode=False, # Evita hacer zoom accidental al deslizar la página en el móvil
+            dragmode=False,
             legend=dict(
-                orientation="h",      # Leyenda horizontal arriba
+                orientation="h",
                 yanchor="bottom",
                 y=1.02,
                 xanchor="left",
@@ -297,7 +302,6 @@ def generar_graficos():
             margin=dict(l=30, r=10, t=85, b=35)
         )
         incluir_js = "cdn" if len(figuras_html) == 0 else False
-        # displayModeBar=False oculta la barra de iconos que tapa el gráfico en móvil
         figuras_html.append(fig_obj.to_html(full_html=False, include_plotlyjs=incluir_js, config={"displayModeBar": False, "responsive": True}))
 
     # 1. Media histórica L-V
@@ -315,7 +319,7 @@ def generar_graficos():
     crear_html_grafico(fig1, "Media histórica (lunes a viernes)")
     
     # 2. Últimos 7 días L-V
-    fig3 = go.Figure()
+    fig2 = go.Figure()
     if not df_7d.empty:
         for dia in DIAS_LABORABLES:
             sub = df_7d[df_7d["Día"] == dia]
@@ -323,28 +327,28 @@ def generar_graficos():
                 datos = datos.sort_values("Hora_dt")
                 # Etiqueta corta para móvil: ej. "Lun 07/12"
                 etiqueta_corta = f"{dia[:3]} {fecha[8:10]}/{fecha[5:7]}"
-                fig3.add_trace(go.Scatter(
+                fig2.add_trace(go.Scatter(
                     x=datos["Hora_dt"], y=datos["Aforo Actual"],
                     mode="lines+markers", name=etiqueta_corta,
                     line=dict(color=COLORES_DIAS[dia], width=2.5),
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig3, "Últimos 7 días (lunes a viernes)")
+    crear_html_grafico(fig2, "Últimos 7 días (lunes a viernes)")
     
     # 3. Media histórica S-D
-    fig2 = go.Figure()
+    fig3 = go.Figure()
     for dia in DIAS_FINDE:
         datos = medias[medias["Día"] == dia].sort_values("Hora_dt")
         if not datos.empty:
-            fig2.add_trace(go.Scatter(
+            fig3.add_trace(go.Scatter(
                 x=datos["Hora_dt"], y=datos["Aforo Actual"].round(1),
                 mode="lines+markers", name=dia,
                 line=dict(color=COLORES_DIAS[dia], width=2.5),
                 marker=dict(size=5),
                 hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
             ))
-    crear_html_grafico(fig2, "Media histórica (sábado y domingo)")
+    crear_html_grafico(fig3, "Media histórica (sábado y domingo)", rango_x=[inicio_fs, fin_fs])
 
     # 4. Últimos 7 días S-D
     fig4 = go.Figure()
@@ -361,7 +365,7 @@ def generar_graficos():
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig4, "Últimos 7 días (sábado y domingo)")
+    crear_html_grafico(fig4, "Últimos 7 días (sábado y domingo)", rango_x=[inicio_fs, fin_fs])
 
     html_final = f"""<!DOCTYPE html>
 <html lang="es">
