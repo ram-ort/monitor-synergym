@@ -165,7 +165,9 @@ def actualizar_readme(df_completo):
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
 {tabla_md}
-    
+
+"""
+
     with open("README.md", mode="w", encoding="utf-8") as f:
         f.write(contenido_readme)
     print("README.md actualizado.")
@@ -313,7 +315,21 @@ def generar_graficos():
             ))
     crear_html_grafico(fig1, "Media histórica (lunes a viernes)")
 
-        # 2. Últimos 7 días L-V
+    # 2. Media histórica S-D
+    fig2 = go.Figure()
+    for dia in DIAS_FINDE:
+        datos = medias[medias["Día"] == dia].sort_values("Hora_dt")
+        if not datos.empty:
+            fig2.add_trace(go.Scatter(
+                x=datos["Hora_dt"], y=datos["Aforo Actual"].round(1),
+                mode="lines+markers", name=dia,
+                line=dict(color=COLORES_DIAS[dia], width=2.5),
+                marker=dict(size=5),
+                hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
+            ))
+    crear_html_grafico(fig2, "Media histórica (sábado y domingo)")
+
+    # 3. Últimos 7 días L-V
     fig3 = go.Figure()
     if not df_7d.empty:
         for dia in DIAS_LABORABLES:
@@ -330,20 +346,6 @@ def generar_graficos():
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
     crear_html_grafico(fig3, "Últimos 7 días (lunes a viernes)")
-
-    # 3. Media histórica S-D
-    fig2 = go.Figure()
-    for dia in DIAS_FINDE:
-        datos = medias[medias["Día"] == dia].sort_values("Hora_dt")
-        if not datos.empty:
-            fig2.add_trace(go.Scatter(
-                x=datos["Hora_dt"], y=datos["Aforo Actual"].round(1),
-                mode="lines+markers", name=dia,
-                line=dict(color=COLORES_DIAS[dia], width=2.5),
-                marker=dict(size=5),
-                hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
-            ))
-    crear_html_grafico(fig2, "Media histórica (sábado y domingo)")
 
     # 4. Últimos 7 días S-D
     fig4 = go.Figure()
