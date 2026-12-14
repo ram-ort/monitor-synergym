@@ -23,7 +23,7 @@
 
 | Día | Mejor hora (mañana) | Mejor hora (tarde) | Hora punta (más gente) |
 | :--- | :--- | :--- | :--- |
-| Lunes | **11:50** (39 pers.) | **15:20** (40 pers.) | 20:20 (103 pers.) |
+| Lunes | **11:50** (39 pers.) | **15:35** (36 pers.) | 20:20 (103 pers.) |
 | Martes | **13:50** (44 pers.) | **15:35** (40 pers.) | 19:05 (94 pers.) |
 | Miércoles | **11:50** (13 pers.) | **15:50** (28 pers.) | 18:20 (81 pers.) |
 | Jueves | **12:20** (28 pers.) | **15:35** (43 pers.) | 19:50 (99 pers.) |
