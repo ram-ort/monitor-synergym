@@ -290,7 +290,6 @@ def generar_graficos():
             height=420,
             hovermode="x unified",
             template="plotly_white",
-            dragmode=False,
             legend=dict(
                 orientation="h",
                 yanchor="bottom",
