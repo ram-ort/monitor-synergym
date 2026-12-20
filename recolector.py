@@ -159,10 +159,10 @@ def actualizar_readme(df_completo):
 
 👉 **[Abrir panel de gráficos interactivos](https://ram-ort.github.io/monitor-synergym/)**
 
-## Media histórica (sábado y domingo)
+## Media histórica (fines de semana y festivos)
 ![Media histórica S-D](grafico_medias_fs.png)
 
-## Últimos 7 días (sábado y domingo)
+## Últimos 7 días (fines de semana y festivos)
 ![Últimos 7 días S-D](grafico_7d_fs.png)
 
 ## Media histórica (lunes a viernes)
@@ -309,7 +309,7 @@ def generar_graficos():
     ax.set_xlim(inicio_fs, fin_fs)
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
     ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
-    plt.title("Aforo Medio Histórico (sábado y domingo)", fontsize=14, fontweight="bold")
+    plt.title("Aforo Medio Histórico (fines de semana y festivos)", fontsize=14, fontweight="bold")
     plt.xlabel("Hora del día", fontsize=11)
     plt.ylabel("Media de personas", fontsize=11)
     plt.grid(True, linestyle="--", alpha=0.4)
@@ -386,7 +386,7 @@ def generar_graficos():
                 marker=dict(size=5),
                 hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + dia + "</extra>"
             ))
-    crear_html_grafico(fig3, "Media histórica (sábado y domingo)", rango_x=[inicio_fs, fin_fs])
+    crear_html_grafico(fig3, "Media histórica (fines de semana y festivos)", rango_x=[inicio_fs, fin_fs])
 
     # 4. Últimos 7 días S-D
     fig4 = go.Figure()
@@ -412,9 +412,7 @@ def generar_graficos():
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
-    crear_html_grafico(fig4, "Últimos 7 días (Sábado, domingo y festivos)", rango_x=[inicio_fs, fin_fs])
-
-    crear_html_grafico(fig4, "Últimos 7 días (sábado y domingo)", rango_x=[inicio_fs, fin_fs])
+    crear_html_grafico(fig4, "Últimos 7 días (fines de semana y festivos)", rango_x=[inicio_fs, fin_fs])
 
     html_final = f"""<!DOCTYPE html>
 <html lang="es">
