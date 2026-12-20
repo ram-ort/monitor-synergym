@@ -11,6 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 import plotly.graph_objects as go
+import holidays
 
 # --- CONFIGURACIÓN ---
 URL_AFORO = "https://synergym.provis.es/Ocupacion/Prevision"
@@ -30,9 +31,18 @@ ARCHIVO_GRAFICO_MEDIAS_FS = "grafico_medias_fs.png"
 
 SELECTOR_AFORO = "h2.ocupacionActual"
 ZONA_HORARIA = ZoneInfo("Europe/Madrid")
-DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+
+# Festivos nacionales + Castilla-La Mancha ("CM") + tus festivos locales a mano
+FESTIVOS_AUTO = holidays.Spain(subdiv="CM")
+FESTIVOS_LOCALES = [
+    # "2027-01-23",  # Añade aquí tus festivos locales en formato YYYY-MM-DD
+    "2027-03-19" #San José, día del Padre
+    "2027-03-29" #Lunes de Pascua
+]
+
+DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingos y festivos"]
 DIAS_LABORABLES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"]
-DIAS_FINDE = ["Sábado", "Domingo"]
+DIAS_FINDE = ["Sábado", "Domingos y festivos"]
 
 COLORES_DIAS = {
     "Lunes": "#1f77b4",
@@ -41,36 +51,40 @@ COLORES_DIAS = {
     "Jueves": "#d62728",
     "Viernes": "#9467bd",
     "Sábado": "#8c564b",
-    "Domingo": "#e377c2"
+    "Domingos y festivos": "#e377c2"
 }
 
 ESTILOS_DIAS = {
-    "Lunes":     {"linestyle": "-",  "marker": "o"},
-    "Martes":    {"linestyle": "--", "marker": "s"},
-    "Miércoles": {"linestyle": "-.", "marker": "^"},
-    "Jueves":    {"linestyle": ":",  "marker": "D"},
-    "Viernes":   {"linestyle": "-",  "marker": "v"},
-    "Sábado":    {"linestyle": "-",  "marker": "o"},
-    "Domingo":   {"linestyle": "--", "marker": "s"}
+    "Lunes":               {"linestyle": "-",  "marker": "o"},
+    "Martes":              {"linestyle": "--", "marker": "s"},
+    "Miércoles":           {"linestyle": "-.", "marker": "^"},
+    "Jueves":              {"linestyle": ":",  "marker": "D"},
+    "Viernes":             {"linestyle": "-",  "marker": "v"},
+    "Sábado":              {"linestyle": "-",  "marker": "o"},
+    "Domingos y festivos": {"linestyle": "--", "marker": "s"}
 }
+
+def es_domingo_o_festivo(ahora):
+    fecha_str = ahora.strftime("%Y-%m-%d")
+    return (ahora.weekday() == 6) or (ahora.date() in FESTIVOS_AUTO) or (fecha_str in FESTIVOS_LOCALES)
 
 def gimnasio_abierto():
     ahora = datetime.now(ZONA_HORARIA)
     dia = ahora.weekday()
     hora = ahora.hour
 
-    if 0 <= dia <= 4:
+    if es_domingo_o_festivo(ahora):
+        return 9 <= hora < 14
+    elif 0 <= dia <= 4:
         return 6 <= hora < 23
     elif dia == 5:
         return 9 <= hora < 18
-    elif dia == 6:
-        return 9 <= hora < 14
     return False
 
 def guardar_en_csv(aforo_actual, aforo_maximo):
     ahora = datetime.now(ZONA_HORARIA)
     fecha = ahora.strftime("%Y-%m-%d")
-    dia_semana = DIAS_SEMANA[ahora.weekday()]
+    dia_semana = "Domingos y festivos" if es_domingo_o_festivo(ahora) else DIAS_SEMANA[ahora.weekday()]
     hora = ahora.strftime("%H:%M:%S")
     porcentaje = round((aforo_actual / aforo_maximo) * 100, 1) if aforo_maximo > 0 else 0
 
@@ -82,9 +96,12 @@ def guardar_en_csv(aforo_actual, aforo_maximo):
             writer.writerow(["Fecha", "Día", "Hora", "Aforo Actual", "Aforo Máximo", "Ocupación (%)"])
         writer.writerow([fecha, dia_semana, hora, aforo_actual, aforo_maximo, porcentaje])
 
+
 def actualizar_readme(df_completo):
     if df_completo.empty:
         return
+    
+    df_completo["Día"] = df_completo["Día"].replace("Domingo", "Domingos y festivos")
 
     idx_max = df_completo["Aforo Actual"].idxmax()
     fila_max = df_completo.loc[idx_max]
@@ -97,7 +114,7 @@ def actualizar_readme(df_completo):
 
     cond_lv = df_calc["Día"].isin(DIAS_LABORABLES) & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 22)
     cond_sab = (df_calc["Día"] == "Sábado") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 17)
-    cond_dom = (df_calc["Día"] == "Domingo") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
+    cond_dom = (df_calc["Día"] == "Domingos y festivos") & (df_calc["Hora_num"] >= 10) & (df_calc["Hora_num"] < 13)
     df_central = df_calc[cond_lv | cond_sab | cond_dom]
 
     filas_tabla = []
@@ -113,7 +130,7 @@ def actualizar_readme(df_completo):
         else:
             col_manana = "Pendiente"
 
-        if dia == "Domingo":
+        if dia == "Domingos y festivos":
             col_tarde = "—"
         else:
             sub_tarde = sub_central[sub_central["Franja"] >= "14:30"]
@@ -177,6 +194,7 @@ def generar_graficos():
         return
 
     df_completo = pd.read_csv(ARCHIVO_CSV, sep=";")
+    df_completo["Día"] = df_completo["Día"].replace("Domingo", "Domingos y festivos")
     if df_completo.empty:
         return
 
@@ -216,27 +234,48 @@ def generar_graficos():
         plt.savefig(ARCHIVO_GRAFICO_7D_LV, dpi=150)
         plt.close()
 
+        # 2. Últimos 7 días S-D y Festivos (PNG)
         plt.figure(figsize=(12, 6))
         for dia_nombre in DIAS_FINDE:
             sub_df = df_7d[df_7d["Día"] == dia_nombre]
             for fecha, datos_dia in sub_df.groupby("Fecha"):
                 datos_dia = datos_dia.sort_values("Hora_dt")
+                
+                # Comprobamos si la fecha es sábado, domingo real o festivo entre semana
+                fecha_dt = pd.to_datetime(fecha)
+                if dia_nombre == "Sábado":
+                    prefijo = "Sáb"
+                elif fecha_dt.weekday() == 6:
+                    prefijo = "Dom"
+                else:
+                    prefijo = "Fest"
+
                 estilo = ESTILOS_DIAS.get(dia_nombre, {"linestyle": "-", "marker": "o"})
-                plt.plot(datos_dia["Hora_dt"], datos_dia["Aforo Actual"], color=COLORES_DIAS[dia_nombre],
-                         linestyle=estilo["linestyle"], marker=estilo["marker"], markersize=5, linewidth=2, alpha=0.85,
-                         label=f"{dia_nombre} ({fecha})")
+                plt.plot(
+                    datos_dia["Hora_dt"],
+                    datos_dia["Aforo Actual"],
+                    color=COLORES_DIAS[dia_nombre],
+                    linestyle=estilo["linestyle"],
+                    marker=estilo["marker"],
+                    markersize=5,
+                    linewidth=2,
+                    alpha=0.85,
+                    label=f"{prefijo} ({fecha})"
+                )
+
         ax = plt.gca()
         ax.set_xlim(inicio_fs, fin_fs)
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%H:%M"))
         ax.xaxis.set_major_locator(mdates.HourLocator(interval=1))
-        plt.title("Evolución del Aforo - Últimos 7 días (sábado y domingo)", fontsize=14, fontweight="bold")
+        plt.title("Evolución del Aforo - Últimos 7 días (Sábado, domingo y festivos)", fontsize=14, fontweight="bold")
         plt.xlabel("Hora del día", fontsize=11)
         plt.ylabel("Personas en el gimnasio", fontsize=11)
         plt.grid(True, linestyle="--", alpha=0.4)
-        plt.legend(title="Fin de semana", bbox_to_anchor=(1.02, 1), loc="upper left")
+        plt.legend(title="Fin de semana y festivos", bbox_to_anchor=(1.02, 1), loc="upper left")
         plt.tight_layout()
         plt.savefig(ARCHIVO_GRAFICO_7D_FS, dpi=150)
         plt.close()
+
 
     plt.figure(figsize=(12, 6))
     for dia_semana in DIAS_LABORABLES:
@@ -356,7 +395,16 @@ def generar_graficos():
             sub = df_7d[df_7d["Día"] == dia]
             for fecha, datos in sub.groupby("Fecha"):
                 datos = datos.sort_values("Hora_dt")
-                etiqueta_corta = f"{dia[:3]} {fecha[8:10]}/{fecha[5:7]}"
+                # Comprobamos si esa fecha concreta era realmente un domingo (weekday == 6) o un festivo entre semana
+                fecha_dt = pd.to_datetime(fecha)
+                if dia == "Sábado":
+                    prefijo = "Sáb"
+                elif fecha_dt.weekday() == 6:
+                    prefijo = "Dom"
+                else:
+                    prefijo = "Fest"
+
+                etiqueta_corta = f"{prefijo} {fecha[8:10]}/{fecha[5:7]}"
                 fig4.add_trace(go.Scatter(
                     x=datos["Hora_dt"], y=datos["Aforo Actual"],
                     mode="lines+markers", name=etiqueta_corta,
@@ -364,6 +412,8 @@ def generar_graficos():
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
+    crear_html_grafico(fig4, "Últimos 7 días (Sábado, domingo y festivos)", rango_x=[inicio_fs, fin_fs])
+
     crear_html_grafico(fig4, "Últimos 7 días (sábado y domingo)", rango_x=[inicio_fs, fin_fs])
 
     html_final = f"""<!DOCTYPE html>
