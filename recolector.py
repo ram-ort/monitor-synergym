@@ -36,7 +36,7 @@ ZONA_HORARIA = ZoneInfo("Europe/Madrid")
 FESTIVOS_AUTO = holidays.Spain(subdiv="CM")
 FESTIVOS_LOCALES = [
     # "2027-01-23",  # Añade aquí tus festivos locales en formato YYYY-MM-DD
-    "2027-03-19" #San José, día del Padre
+    "2027-03-19", #San José, día del Padre
     "2027-03-29" #Lunes de Pascua
 ]
 
