@@ -2,10 +2,10 @@
 
 👉 **[Abrir panel de gráficos interactivos](https://ram-ort.github.io/monitor-synergym/)**
 
-## Media histórica (sábado y domingo)
+## Media histórica (fines de semana y festivos)
 ![Media histórica S-D](grafico_medias_fs.png)
 
-## Últimos 7 días (sábado y domingo)
+## Últimos 7 días (fines de semana y festivos)
 ![Últimos 7 días S-D](grafico_7d_fs.png)
 
 ## Media histórica (lunes a viernes)
@@ -29,5 +29,5 @@
 | Jueves | **12:20** (29 pers.) | **15:05** (38 pers.) | 20:35 (91 pers.) |
 | Viernes | **12:20** (28 pers.) | **21:50** (26 pers.) | 19:05 (65 pers.) |
 | Sábado | **14:20** (27 pers.) | **15:20** (16 pers.) | 12:20 (63 pers.) |
-| Domingo | **10:05** (28 pers.) | — | 12:35 (68 pers.) |
+| Domingos y festivos | **10:05** (28 pers.) | — | 12:35 (68 pers.) |
 
