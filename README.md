@@ -26,7 +26,7 @@
 | Lunes | **11:35** (41 pers.) | **15:35** (30 pers.) | 20:20 (85 pers.) |
 | Martes | **14:05** (34 pers.) | **15:35** (30 pers.) | 18:05 (84 pers.) |
 | Miércoles | **11:35** (22 pers.) | **15:35** (25 pers.) | 20:05 (74 pers.) |
-| Jueves | **12:20** (30 pers.) | **15:05** (38 pers.) | 20:35 (91 pers.) |
+| Jueves | **12:20** (30 pers.) | **15:05** (38 pers.) | 20:50 (81 pers.) |
 | Viernes | **12:20** (28 pers.) | **21:50** (26 pers.) | 19:05 (65 pers.) |
 | Sábado | **14:20** (27 pers.) | **15:20** (16 pers.) | 12:20 (63 pers.) |
 | Domingos y festivos | **10:05** (28 pers.) | — | 12:35 (68 pers.) |
