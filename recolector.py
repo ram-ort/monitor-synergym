@@ -51,7 +51,8 @@ COLORES_DIAS = {
     "Jueves": "#d62728",
     "Viernes": "#9467bd",
     "Sábado": "#8c564b",
-    "Domingos y festivos": "#e377c2"
+    "Domingos y festivos": "#e377c2",
+    "Festivo": "#17becf"  # Turquesa exclusivo para festivos en los últimos 7 días
 }
 
 ESTILOS_DIAS = {
@@ -61,7 +62,8 @@ ESTILOS_DIAS = {
     "Jueves":              {"linestyle": ":",  "marker": "D"},
     "Viernes":             {"linestyle": "-",  "marker": "v"},
     "Sábado":              {"linestyle": "-",  "marker": "o"},
-    "Domingos y festivos": {"linestyle": "--", "marker": "s"}
+    "Domingos y festivos": {"linestyle": "--", "marker": "s"},
+    "Festivo":             {"linestyle": "-.", "marker": "^"}
 }
 
 def es_domingo_o_festivo(ahora):
@@ -250,11 +252,12 @@ def generar_graficos():
                 else:
                     prefijo = "Fest"
 
-                estilo = ESTILOS_DIAS.get(dia_nombre, {"linestyle": "-", "marker": "o"})
+                clave_visual = "Festivo" if prefijo == "Fest" else dia_nombre
+                estilo = ESTILOS_DIAS.get(clave_visual, {"linestyle": "-", "marker": "o"})
                 plt.plot(
                     datos_dia["Hora_dt"],
                     datos_dia["Aforo Actual"],
-                    color=COLORES_DIAS[dia_nombre],
+                    color=COLORES_DIAS[clave_visual],
                     linestyle=estilo["linestyle"],
                     marker=estilo["marker"],
                     markersize=5,
@@ -404,11 +407,12 @@ def generar_graficos():
                 else:
                     prefijo = "Fest"
 
+                clave_visual = "Festivo" if prefijo == "Fest" else dia
                 etiqueta_corta = f"{prefijo} {fecha[8:10]}/{fecha[5:7]}"
                 fig4.add_trace(go.Scatter(
                     x=datos["Hora_dt"], y=datos["Aforo Actual"],
                     mode="lines+markers", name=etiqueta_corta,
-                    line=dict(color=COLORES_DIAS[dia], width=2.5),
+                    line=dict(color=COLORES_DIAS[clave_visual], width=2.5),
                     marker=dict(size=5),
                     hovertemplate="%{x|%H:%M} → <b>%{y}</b><extra>" + etiqueta_corta + "</extra>"
                 ))
