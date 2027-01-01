@@ -29,5 +29,5 @@
 | Jueves | **13:20** (33 pers.) | **15:05** (33 pers.) | 20:05 (76 pers.) |
 | Viernes | **12:20** (28 pers.) | **21:50** (26 pers.) | 19:05 (65 pers.) |
 | Sábado | **14:20** (27 pers.) | **15:20** (16 pers.) | 13:05 (66 pers.) |
-| Domingos y festivos | **10:05** (22 pers.) | — | 13:05 (65 pers.) |
+| Domingos y festivos | **10:05** (22 pers.) | — | 12:35 (59 pers.) |
 
